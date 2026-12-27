@@ -1579,9 +1579,16 @@ app.get('/api/queue/load/:batchId', (req, res) => {
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '1h' }));
 const DIST = path.join(ROOT, 'dist');
 if (fs.existsSync(DIST)) {
-  app.use(express.static(DIST, { index: false, maxAge: '1h' }));
+  app.use(express.static(DIST, {
+    index: false,
+    maxAge: '1h',
+    setHeaders(res, filePath) {
+      if (path.basename(filePath) === 'index.html') res.setHeader('Cache-Control', 'no-store');
+    },
+  }));
   app.use((req, res, next) => {
     if (req.method !== 'GET' || req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
+    res.setHeader('Cache-Control', 'no-store');
     res.sendFile(path.join(DIST, 'index.html'));
   });
 }
