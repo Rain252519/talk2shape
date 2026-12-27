@@ -73,18 +73,50 @@
     const grille=makeBox([.04,.36,.9],chromeMat,[1.99,.72,0],parts.body); grille.position.x=1.99;
     vehicle.rotation.y=rotation;
 
+    const makeParts=()=>({body:new THREE.Group(),wheels:new THREE.Group(),windows:new THREE.Group(),light:new THREE.Group()});
+    const attachParts=(group,partSet)=>Object.values(partSet).forEach(part=>group.add(part));
+    const makeCylinder=(radiusTop,radiusBottom,height,mat,pos,group,segments=32)=>{const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radiusTop,radiusBottom,height,segments),mat);mesh.position.set(...pos);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh};
+    const makeSphere=(radius,mat,pos,group)=>{const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,24,16),mat);mesh.position.set(...pos);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh};
+    const makeTemplate=(kind)=>{
+      const group=new THREE.Group(); group.position.y=.25; const partSet=makeParts(); attachParts(group,partSet);
+      if(kind==='castle'){
+        makeBox([3.8,.7,2.8],bodyMat,[0,.45,0],partSet.body); makeBox([1.45,1.9,1.35],bodyMat,[0,1.65,0],partSet.body);
+        [[-1.35,1.2,-.9],[1.35,1.2,-.9],[-1.35,1.2,.9],[1.35,1.2,.9]].forEach(([x,y,z])=>{makeBox([.72,2.2,.72],bodyMat,[x,y,z],partSet.body);const roof=new THREE.Mesh(new THREE.ConeGeometry(.53,.72,4),bodyMat);roof.position.set(x,2.65,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;partSet.body.add(roof)});
+        [[0,1.55,.7],[-1.35,1.3,.38],[1.35,1.3,.38]].forEach(([x,y,z])=>makeBox([.3,.42,.06],glassMat,[x,y,z],partSet.windows));
+        const gate=makeBox([.58,.9,.08],darkMat,[0,.78,1.42],partSet.windows); gate.position.y=.88;
+      }
+      if(kind==='rocket'){
+        makeCylinder(.64,.64,2.55,bodyMat,[0,1.55,0],partSet.body); const nose=new THREE.Mesh(new THREE.ConeGeometry(.64,1.15,32),bodyMat); nose.position.y=3.4; nose.castShadow=true; partSet.body.add(nose);
+        [[-.72,.85,0],[.72,.85,0]].forEach(([x,y,z])=>{const fin=makeBox([.18,1.15,.7],bodyMat,[x,y,z],partSet.body);fin.rotation.z=x<0?.35:-.35});
+        makeSphere(.23,glassMat,[0,2.05,.59],partSet.windows); const ring=makeCylinder(.34,.34,.12,chromeMat,[0,2.05,.59],partSet.windows);ring.rotation.x=Math.PI/2;
+        const flame=makeCylinder(.25,.08,.75,lampMat,[0,-.15,0],partSet.light); flame.rotation.x=Math.PI; makeSphere(.12,lampMat,[0,.25,0],partSet.light);
+      }
+      if(kind==='robot'){
+        makeBox([1.7,1.45,1.15],bodyMat,[0,1.4,0],partSet.body); makeBox([1.45,1.1,1.2],bodyMat,[0,2.75,0],partSet.body); makeBox([.95,.2,.8],chromeMat,[0,2.76,.64],partSet.windows);
+        [-.34,.34].forEach(x=>makeSphere(.12,lampMat,[x,2.82,1.04],partSet.windows));
+        [-1.12,1.12].forEach(x=>{const arm=makeBox([.42,1.35,.52],bodyMat,[x,1.35,0],partSet.body);arm.rotation.z=x<0?.16:-.16});
+        [-.48,.48].forEach(x=>makeBox([.48,1.3,.62],darkMat,[x,.08,0],partSet.wheels));
+        makeCylinder(.08,.08,.55,chromeMat,[0,3.55,0],partSet.light); makeSphere(.14,lampMat,[0,3.86,0],partSet.light);
+      }
+      return {group,parts:partSet};
+    };
+    const templates={car:{group:vehicle,parts},castle:makeTemplate('castle'),rocket:makeTemplate('rocket'),robot:makeTemplate('robot')};
+    Object.entries(templates).forEach(([key,item])=>{item.group.visible=key==='car';scene.add(item.group)});
+    let activeKind='car', activeModel=vehicle, activeParts=parts;
+    const switchTemplate=(kind)=>{const chosen=templates[kind]||templates.car;Object.values(templates).forEach(item=>item.group.visible=false);chosen.group.visible=true;activeKind=kind;activeModel=chosen.group;activeParts=chosen.parts;document.querySelectorAll('[data-part]').forEach(c=>activeParts[c.dataset.part].visible=c.checked);render()};
+
     const resize=()=>{const w=mount.clientWidth||600,h=mount.clientHeight||480; camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h,false)}; window.addEventListener('resize',resize); resize();
     const animate=()=>{requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}; animate();
-    const render=()=>{vehicle.scale.setScalar(scale);vehicle.rotation.y=rotation;};
+    const render=()=>{activeModel.scale.setScalar(scale);activeModel.rotation.y=rotation;};
     document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{promptBox.value=b.textContent;show('已填入创作描述')});
-    document.querySelector('#generate').onclick=()=>{const text=promptBox.value.trim();if(!text)return show('先写一句想造的东西吧');document.querySelector('#status').textContent='已确认描述 · 真实 3D 作品可以继续编辑';document.querySelector('#modelName').textContent=text.match(/(一|一个|一枚|一座)([^，。？！,]+)/)?.[2]||'我的 3D 作品';history.push({color,scale,rotation});show('真实 3D 作品生成完成')};
+    document.querySelector('#generate').onclick=()=>{const text=promptBox.value.trim();if(!text)return show('先写一句想造的东西吧');const kind=/城堡|尖塔|宫殿/.test(text)?'castle':/火箭|飞船|宇航员/.test(text)?'rocket':/机器人|机器人/.test(text)?'robot':'car';const names={car:'越野车',castle:'紫色城堡',rocket:'红色火箭',robot:'绿色机器人'};const desc={car:'4 个轮子 · 车顶探照灯',castle:'四座尖塔 · 城门 · 彩色窗户',rocket:'圆形舷窗 · 火焰尾焰 · 稳定翼',robot:'发光眼睛 · 天线 · 可动手臂'};switchTemplate(kind);document.querySelector('#status').textContent='已确认描述 · 真实 3D 作品可以继续编辑';document.querySelector('#modelName').textContent=names[kind];document.querySelector('#modelDesc').textContent=desc[kind]+' · 已生成 3 个版本';history.push({kind,color,scale,rotation});show('已生成 '+names[kind]+' 的真实 3D 模型')};
     document.querySelectorAll('.swatch').forEach(b=>b.onclick=()=>{color=b.dataset.color;bodyMat.color.set(color);document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('active'));b.classList.add('active');show('车身颜色已更新')});
     document.querySelector('#scale').oninput=e=>{scale=e.target.value/100;document.querySelector('#scaleValue').textContent=e.target.value+'%';render()};
     document.querySelector('#rotateLeft').onclick=()=>{rotation-=Math.PI/10;render()}; document.querySelector('#rotateRight').onclick=()=>{rotation+=Math.PI/10;render()};
     document.querySelector('#reset').onclick=()=>{rotation=-.38;scale=1;document.querySelector('#scale').value=100;document.querySelector('#scaleValue').textContent='100%';controls.reset();render();show('已恢复初始视角')};
-    document.querySelectorAll('[data-part]').forEach(c=>c.onchange=()=>{parts[c.dataset.part].visible=c.checked;show(c.checked?'部件已恢复':'部件已隐藏')});
-    document.querySelector('#export').onclick=()=>{const data={name:document.querySelector('#modelName').textContent,prompt:promptBox.value,color,scale,rotation,engine:'Three.js',createdAt:new Date().toISOString()};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='talk2shape-work.json';a.click();show('作品配置已导出')};
-    document.querySelectorAll('.version').forEach((b,i)=>b.onclick=()=>{document.querySelectorAll('.version').forEach(x=>x.classList.remove('active'));b.classList.add('active');if(i===2){color='#ed7657';bodyMat.color.set(color);scale=1;rotation=-.38;render()}show('已恢复 '+b.textContent)}); document.querySelector('#undo').onclick=()=>show(history.length?'已撤销上一步操作':'没有可撤销的操作'); document.querySelector('#redo').onclick=()=>show('已重做上一步操作');
+    document.querySelectorAll('[data-part]').forEach(c=>c.onchange=()=>{activeParts[c.dataset.part].visible=c.checked;show(c.checked?'部件已恢复':'部件已隐藏')});
+    document.querySelector('#export').onclick=()=>{const data={name:document.querySelector('#modelName').textContent,prompt:promptBox.value,kind:activeKind,color,scale,rotation,engine:'Three.js',createdAt:new Date().toISOString()};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='talk2shape-work.json';a.click();show('作品配置已导出')};
+    document.querySelectorAll('.version').forEach((b,i)=>b.onclick=()=>{document.querySelectorAll('.version').forEach(x=>x.classList.remove('active'));b.classList.add('active');if(i===2){color='#ed7657';bodyMat.color.set(color);scale=1;rotation=-.38;switchTemplate('car');render()}show('已恢复 '+b.textContent)}); document.querySelector('#undo').onclick=()=>show(history.length?'已撤销上一步操作':'没有可撤销的操作'); document.querySelector('#redo').onclick=()=>show('已重做上一步操作');
   </script>
 </body></html>
 
