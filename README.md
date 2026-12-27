@@ -184,31 +184,11 @@ docs/screenshots/       运行截图
 
 ## 7. 截图
 
-| 教师任务卡工坊（范作 + 量规） | 学生编辑器（部件清单 / 舞台 / 检查器） |
-| --- | --- |
-| ![](docs/screenshots/02-taskcard-studio.png) | ![](docs/screenshots/03-student-editor.png) |
-| **范作拆解视图** | **当堂提交与量规自查** |
-| ![](docs/screenshots/04-decompose-view.png) | ![](docs/screenshots/05-student-submit.png) |
-| **课堂看板** | **作品审核** |
-| ![](docs/screenshots/06-live-board.png) | ![](docs/screenshots/07-review.png) |
-| **班级展厅（只读）** | **学情报告** |
-| ![](docs/screenshots/08-gallery.png) | ![](docs/screenshots/09-report.png) |
-| **模型服务与路由** | **管理后台** |
-| ![](docs/screenshots/10-providers.png) | ![](docs/screenshots/11-admin.png) |
-| **教师总览（V2）** | **家长只读信笺** |
-| ![](docs/screenshots/13-dashboard.png) | ![](docs/screenshots/14-parent-letter.png) |
-| **任务卡：输入一句话** | **整体变换（缩放 / 旋转 / 一键摆正 / 整体配色）** |
-| ![](docs/screenshots/15-taskcard-input.png) | ![](docs/screenshots/16-whole-transform.png) |
-| **确认页：补充 AI 没识别到的组件** | **补充组件一起生成（可单独选中修改）** |
-| ![](docs/screenshots/17-extra-box.png) | ![](docs/screenshots/18-extra-in-model.png) |
-| **学生端：开通自己的私人展厅** | **已开通：往期作品与个人展厅链接** |
-| ![](docs/screenshots/19-student-gallery-intro.png) | ![](docs/screenshots/20-student-gallery-open.png) |
-| **学生个人展厅（只读、可分享给家人）** | **展厅管理：班级展只收优秀作品** |
-| ![](docs/screenshots/21-personal-gallery.png) | ![](docs/screenshots/22-gallery-manage.png) |
-| **审核页：入选班级展 / 校级精选开关** | |
-| ![](docs/screenshots/23-review-gallery-opts.png) | |
+仓库保留三张核心演示图，完整产品启动后可在各页面继续查看真实界面。
 
-（截图全部取自当前版本的真实运行界面，1440×900，除标注“移动端”外。）
+| 首页 | 学生编辑器 | 课堂看板 |
+| --- | --- | --- |
+| ![](docs/screenshots/01-landing.png) | ![](docs/screenshots/03-student-editor.png) | ![](docs/screenshots/06-live-board.png) |
 
 ---
 
@@ -217,3 +197,4 @@ docs/screenshots/       运行截图
 - MRD 第 6 章的学习设计（四步认知、三维量规、句式支架、三个反例、40 分钟环节）直接进入任务卡模板与学生端流程；第 7、8 章的 P0 功能与技术/审核约束进入实现；家长链接的“只读、不可下载、可撤回”、三级展厅、过程性数据全程留痕均有对应界面与后端校验。
 - 汇报口径中的目标值（首版 ≤10 分钟、首次备课 ≤20 分钟、当堂完成率 ≥85%、部件识别正确率 ≥80%、切换 ≤30 秒、单作品成本 ≤0.6 元）在界面中作为**目标/对照线**展示；其中完成率、切换耗时、单件成本、修改率等由原型真实数据实时计算（见报告页与模型服务页），其余为产品目标而非本原型的实测结论。
 - 与 MRD 的差别主要是落地取舍：外部模型只留接入位与适配说明；语音识别依赖浏览器能力；生成采用本地规则引擎以保证部件可编辑与离线可用；认证已升级为服务端签名 Cookie 会话与角色校验，但账号体系仍是试点简化版。以上均已在第 4 节如实说明。
+
