@@ -459,7 +459,14 @@ function TeacherLogin({ teachers, onTeacher, pin, demoMode, onClose }) {
           </button>
         ))}
       </div>
-       {demoMode ? <div className="hint">当前为演示模式，无需输入教师密码。</div> : <div className="field">
+       {demoMode ? <div className="field">
+         <label>教师登录码</label>
+         <div className="hstack g8">
+           <input className="input code-input grow" value={pwd} readOnly placeholder="点击右侧填入演示登录码" />
+           <button type="button" className="btn soft" onClick={() => setPwd('演示模式')}>填入演示登录码</button>
+         </div>
+         <div className="hint">当前为演示模式，登录码仅用于展示，提交时无需校验。</div>
+       </div> : <div className="field">
          <label>教师密码</label>
          <input className="input" type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder="输入本机配置的教师密码" autoFocus />
        </div>}
