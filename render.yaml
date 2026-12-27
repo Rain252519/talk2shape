@@ -11,6 +11,8 @@ services:
         sync: false
       - key: DTZ_SECURE_COOKIE
         value: "1"
+      - key: DTZ_DEMO_MODE
+        value: "1"
     disk:
       name: dangtangzao-data
       mountPath: /app/data

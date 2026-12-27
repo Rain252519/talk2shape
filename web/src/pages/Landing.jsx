@@ -424,16 +424,16 @@ function LoginModal({ role, onClose, portal, teachers, demoStudent, liveCode, on
           <button className={`login-tab ${tab === 'student' ? 'on' : ''}`} onClick={() => setTab('student')}><Sparkles size={17} /> 我是学生</button>
         </div>
         {tab === 'teacher' ? (
-        <TeacherLogin teachers={teachers} onTeacher={onTeacher} pin="" onClose={onClose} />
+          <TeacherLogin teachers={teachers} onTeacher={onTeacher} pin="" demoMode={portal.demoMode} onClose={onClose} />
         ) : (
-          <StudentLogin demoStudent={demoStudent} defaultCode={liveCode} onStudent={onStudent} onClose={onClose} />
+          <StudentLogin demoStudent={demoStudent} defaultCode={liveCode} demoMode={portal.demoMode} onStudent={onStudent} onClose={onClose} />
         )}
       </div>
     </Modal>
   );
 }
 
-function TeacherLogin({ teachers, onTeacher, pin, onClose }) {
+function TeacherLogin({ teachers, onTeacher, pin, demoMode, onClose }) {
   const [teacherId, setTeacherId] = useState(teachers[0]?.id || 1);
   const [pwd, setPwd] = useState(pin);
   const [busy, setBusy] = useState(false);
@@ -442,7 +442,7 @@ function TeacherLogin({ teachers, onTeacher, pin, onClose }) {
     e.preventDefault();
     setBusy(true); setErr('');
     try {
-      const d = await api('/auth/teacher', { method: 'POST', body: { teacherId, pin: pwd } });
+      const d = await api('/auth/teacher', { method: 'POST', body: { teacherId, pin: pwd, demo: Boolean(demoMode) } });
       onTeacher(d.teacher);
     } catch (e2) { setErr(e2.message); } finally { setBusy(false); }
   };
@@ -458,11 +458,10 @@ function TeacherLogin({ teachers, onTeacher, pin, onClose }) {
           </button>
         ))}
       </div>
-      <div className="field">
-        <label>教师密码</label>
-        <input className="input" type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder="输入本机配置的教师密码" autoFocus />
-        <div className="hint">演示环境预填了密码，直接点下面的按钮即可进入。</div>
-      </div>
+       {demoMode ? <div className="hint">当前为演示模式，无需输入教师密码。</div> : <div className="field">
+         <label>教师密码</label>
+         <input className="input" type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder="输入本机配置的教师密码" autoFocus />
+       </div>}
       {err && <div className="form-err"><TriangleAlert size={14} /> {err}</div>}
       <div className="login-actions">
         <button type="button" className="btn ghost" onClick={onClose}>取消</button>
@@ -472,7 +471,7 @@ function TeacherLogin({ teachers, onTeacher, pin, onClose }) {
   );
 }
 
-function StudentLogin({ demoStudent, defaultCode, onStudent, onClose }) {
+function StudentLogin({ demoStudent, defaultCode, demoMode, onStudent, onClose }) {
   const [code, setCode] = useState(defaultCode);
   const [klass, setKlass] = useState(null);
   const [students, setStudents] = useState([]);
@@ -503,10 +502,10 @@ function StudentLogin({ demoStudent, defaultCode, onStudent, onClose }) {
     const c = quick ? (defaultCode || demoStudent.classCode) : code;
     const p = quick ? demoStudent.code : pin;
     if (!sid) { setErr('请先在名单里点自己的名字'); return; }
-    if (!p) { setErr('请输入 4 位学号密码（可以看老师发的登录卡）'); return; }
+    if (!demoMode && !p) { setErr('请输入学生登录码（可以看老师发的登录卡）'); return; }
     setBusy(true);
     try {
-      const d = await api('/auth/student', { method: 'POST', body: { classCode: c, studentId: sid, code: p } });
+      const d = await api('/auth/student', { method: 'POST', body: { classCode: c, studentId: sid, code: p, demo: Boolean(demoMode) } });
       onStudent(d.student, d.class, String(c).toUpperCase());
     } catch (e2) { setErr(e2.message); } finally { setBusy(false); }
   };
@@ -539,14 +538,15 @@ function StudentLogin({ demoStudent, defaultCode, onStudent, onClose }) {
               {!filtered.length && <div className="hint">没有找到这个名字，检查一下是否输入正确。</div>}
             </div>
           </div>
-          <div className="field">
-            <label>4 位学号密码</label>
+          {!demoMode && <div className="field">
+            <label>学生登录码</label>
             <div className="hstack g8">
               <input className="input code-input grow" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="输入学生登录码" maxLength={64} />
               <button type="button" className="btn soft" onClick={() => { setStuId(demoStudent.id); setPin(demoStudent.code || ''); }}>填入本机演示登录码</button>
             </div>
             {sel && <div className="hint">已选择：{sel.name}（第 {sel.seatNo} 号）。登录码由本机服务端生成，其他同学的登录码见老师发的登录卡。</div>}
-          </div>
+          </div>}
+          {demoMode && <div className="hint">当前为演示模式，无需输入学生登录码。{sel ? `已选择：${sel.name}` : ''}</div>}
         </>
       )}
       {err && <div className="form-err"><TriangleAlert size={14} /> {err}</div>}

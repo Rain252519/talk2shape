@@ -19,6 +19,7 @@ import { repairLegacyWingAnchor } from '../web/src/core/build/extras.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.disable('x-powered-by');
+const DEMO_MODE = process.env.DTZ_DEMO_MODE === '1';
 
 // 跨域部署时允许 GitHub Pages 等前端来源携带 HttpOnly Cookie 访问 API。
 const CORS_ORIGIN = String(process.env.DTZ_CORS_ORIGIN || '').trim();
@@ -354,7 +355,7 @@ app.get('/api/portal', (req, res) => {
   };
   res.json({
     school: SCHOOL_NAME, term: TERM, slogan: '说一句，造一个；40 分钟，当堂交付。',
-    teachers, classes, counts,
+    teachers, classes, counts, demoMode: DEMO_MODE,
     demoStudent: demoStu ? { id: demoStu.id, name: demoStu.name, code: demoStu.code, classId: demoStu.class_id, className: demoStu.class_name } : null,
     liveClass: live ? { classId: live.class_id, className: cls?.name, code: cls?.code, title: live.card_title, status: live.status, assignmentId: live.id } : null,
     demoLinks: {
@@ -375,12 +376,14 @@ app.get('/api/classes/lookup', (req, res) => {
 
 app.post('/api/auth/teacher', (req, res) => {
   if (!rateGuard(req, res, `teacher:${clientIp(req)}`, 12, 5 * 60000)) return;
-  const { teacherId, pin } = req.body || {};
+  const { teacherId, pin, demo } = req.body || {};
   const t = get('SELECT * FROM teachers WHERE id = ?', Number(teacherId));
   if (!t) return res.status(404).json({ error: '教师账号不存在' });
-  const given = Buffer.from(String(pin || '')); const expect = Buffer.from(String(t.pin));
-  if (given.length !== expect.length || !crypto.timingSafeEqual(given, expect)) {
-    return res.status(401).json({ error: '密码不正确，请重新输入或联系学校管理员' });
+  if (!(DEMO_MODE && demo === true)) {
+    const given = Buffer.from(String(pin || '')); const expect = Buffer.from(String(t.pin));
+    if (given.length !== expect.length || !crypto.timingSafeEqual(given, expect)) {
+      return res.status(401).json({ error: '密码不正确，请重新输入或联系学校管理员' });
+    }
   }
   setSessionCookie(req, res, { role: 'teacher', tid: t.id });
   res.json({ teacher: { id: t.id, name: t.name, role: t.role, tagline: t.tagline, avatarColor: t.avatar_color } });
@@ -388,14 +391,14 @@ app.post('/api/auth/teacher', (req, res) => {
 
 app.post('/api/auth/student', (req, res) => {
   if (!rateGuard(req, res, `student:${clientIp(req)}`, 30, 5 * 60000)) return;
-  const { classCode, studentId, code } = req.body || {};
+  const { classCode, studentId, code, demo } = req.body || {};
   const cls = get('SELECT * FROM classes WHERE UPPER(code) = ?', String(classCode || '').trim().toUpperCase());
   if (!cls) return res.status(404).json({ error: '班级码不正确' });
   const s = get('SELECT * FROM students WHERE id = ? AND class_id = ?', Number(studentId), cls.id);
   if (!s) return res.status(404).json({ error: '请选择自己的姓名' });
   // 按账号限流：防止对某一位同学反复试 4 位密码
   if (!rateGuard(req, res, `student-code:${cls.id}:${s.id}:${clientIp(req)}`, 8, 5 * 60000)) return;
-  if (String(code || '').trim() !== String(s.code)) {
+  if (!(DEMO_MODE && demo === true) && String(code || '').trim() !== String(s.code)) {
     return res.status(401).json({ error: '4 位学号密码不正确，可以问老师或看登录卡' });
   }
   setSessionCookie(req, res, { role: 'student', sid: s.id, cid: cls.id });
