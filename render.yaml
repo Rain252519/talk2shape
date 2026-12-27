@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: dangtangzao-api
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: DTZ_AUTH_SECRET
+        generateValue: true
+      - key: DTZ_CORS_ORIGIN
+        sync: false
+      - key: DTZ_SECURE_COOKIE
+        value: "1"
+    disk:
+      name: dangtangzao-data
+      mountPath: /app/data
+      sizeGB: 1

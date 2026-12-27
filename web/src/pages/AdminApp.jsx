@@ -5,7 +5,7 @@ import {
   Lock, Trash2, ArrowLeft, Zap, Play, Activity, Server, FileText, Layers, TriangleAlert, Check, X, ExternalLink, Star, GraduationCap,
 } from 'lucide-react';
 import { BrandLockup, BrandMark, Spinner, useConfirm, useToast } from '../components/ui.jsx';
-import { api, post, patch, del, fmtTime, fmtDate, timeAgo } from '../lib/api.js';
+import { api, apiUrl, post, patch, del, fmtTime, fmtDate, timeAgo } from '../lib/api.js';
 import { useSSE } from '../lib/useSSE.js';
 import '../admin.css';
 
@@ -193,8 +193,8 @@ export default function AdminApp() {
               <li><Check size={15} /><div><b>过程留痕</b><span>{overview.compliance?.retention}；导出含课堂、作品、过程事件、审核日志与分享链接。</span></div></li>
             </ul>
             <div className="ad-export">
-              <a className="btn dark" href="/api/admin/export.json"><Download size={15} /> 导出全部数据（JSON）</a>
-              <a className="btn outline" href="/api/assignments/1/report.csv"><FileText size={15} /> 导出示例学情报告（CSV）</a>
+              <a className="btn dark" href={apiUrl('/admin/export.json')}><Download size={15} /> 导出全部数据（JSON）</a>
+              <a className="btn outline" href={apiUrl('/assignments/1/report.csv')}><FileText size={15} /> 导出示例学情报告（CSV）</a>
             </div>
             <div className="ad-version"><BrandMark size={22} /><span>当堂造 · K12 课堂 AI 3D 创作平台 · 原型 V1.0 · 数据文件：<code>data/dangtangzao.db</code></span></div>
           </section>

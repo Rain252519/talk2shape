@@ -1,5 +1,8 @@
 // 前端 API 封装与会话存储
 const SESSION_KEY = 'dtz_session_v1';
+export const API_BASE = String(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+export const apiUrl = (path) => `${API_BASE}/api${path}`;
+export const assetUrl = (path) => `${API_BASE}${path}`;
 export function getSession() {
   try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; }
 }
@@ -14,7 +17,7 @@ export async function api(path, { method = 'GET', body, headers = {}, signal } =
   let res;
   try {
     // 身份由服务端签发的 HttpOnly Cookie 携带，前端不再传 teacherId / studentId 作为凭证
-    res = await fetch('/api' + path, { method, headers: h, credentials: 'same-origin', body: body !== undefined ? JSON.stringify(body) : undefined, signal });
+    res = await fetch(apiUrl(path), { method, headers: h, credentials: API_BASE ? 'include' : 'same-origin', body: body !== undefined ? JSON.stringify(body) : undefined, signal });
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     const err = new Error('网络好像断开了，请检查网络后重试');

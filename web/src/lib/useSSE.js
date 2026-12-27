@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { apiUrl } from './api.js';
 
 const EVENTS = ['hello', 'assignment', 'board', 'phase', 'student', 'job', 'nudge', 'fallback', 'review', 'help', 'submit', 'provider_event', 'queue'];
 
@@ -15,7 +16,7 @@ export function useSSE(channels, onEvent, enabled = true) {
     let retry = null;
     const connect = () => {
       if (closed) return;
-      try { es = new EventSource(`/api/stream?channels=${encodeURIComponent(key)}`); } catch { setStatus('reconnecting'); return; }
+      try { es = new EventSource(`${apiUrl('/stream')}?channels=${encodeURIComponent(key)}`, { withCredentials: Boolean(import.meta.env.VITE_API_BASE_URL) }); } catch { setStatus('reconnecting'); return; }
       es.onopen = () => setStatus('online');
       es.onerror = () => {
         setStatus(navigator.onLine === false ? 'offline' : 'reconnecting');

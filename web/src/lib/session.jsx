@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import { getSession, setSession } from './api.js';
+import { apiUrl, getSession, setSession } from './api.js';
 
 const Ctx = createContext(null);
 export function SessionProvider({ children }) {
@@ -8,7 +8,7 @@ export function SessionProvider({ children }) {
   const logout = useCallback(() => {
     setSession(null); setState(null);
     // 同时清掉服务端的 HttpOnly 会话 Cookie
-    try { fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch { /* ignore */ }
+    try { fetch(apiUrl('/auth/logout'), { method: 'POST', credentials: import.meta.env.VITE_API_BASE_URL ? 'include' : 'same-origin' }); } catch { /* ignore */ }
   }, []);
   // 会话过期时 api() 会广播 dtz-unauthorized，这里同步清空页面状态
   useEffect(() => {

@@ -4,7 +4,7 @@ import {
   BarChart3, Download, Printer, Users, Target, Clock, Sparkles, Check, ShieldCheck, ArrowLeft, TrendingUp, Trophy, Layers, FileText, ChevronRight, Calendar, Gauge,
 } from 'lucide-react';
 import { Avatar, Empty, Spinner, Stars, useToast } from '../../components/ui.jsx';
-import { api, downloadUrl, fmtDate, fmtTime } from '../../lib/api.js';
+import { api, apiUrl, downloadUrl, fmtDate, fmtTime } from '../../lib/api.js';
 import Thumb from '../../components/Thumb.jsx';
 import { specCacheKey } from '../../lib/thumbs.js';
 
@@ -69,7 +69,7 @@ export default function ReportPage() {
           <select className="select sm" style={{ width: 280 }} value={id} onChange={(e) => nav(`/teacher/reports/${e.target.value}`)}>
             {assignments.map((a) => <option key={a.id} value={a.id}>{a.className} · {a.title}（{a.status === 'ended' ? '已结束' : a.status === 'active' ? '上课中' : '待开始'}）</option>)}
           </select>
-          <a className="btn outline" href={`/api/assignments/${id}/report.csv`}><Download size={15} /> 导出验收材料 CSV</a>
+          <a className="btn outline" href={apiUrl(`/assignments/${id}/report.csv`)}><Download size={15} /> 导出验收材料 CSV</a>
           <button type="button" className="btn dark" onClick={() => window.print()}><Printer size={15} /> 打印报告</button>
         </div>
       </div>

@@ -55,6 +55,10 @@ docker compose up --build
 
 服务默认运行在 `http://localhost:8787`。生产环境请替换演示账号、设置 `DTZ_AUTH_SECRET`，并把 `data/` 挂载到持久化磁盘。
 
+### GitHub Pages + Render 部署
+
+仓库已经提供 `render.yaml`。在 Render 中创建 Blueprint 后，设置 `DTZ_CORS_ORIGIN` 为前端地址。构建前端时设置 `VITE_API_BASE_URL` 为 Render 后端地址，例如 `https://your-service.onrender.com`。跨域登录依赖 HTTPS 和 `DTZ_SECURE_COOKIE=1`。
+
 - 首次启动会自动初始化演示数据：`data/dangtangzao.db` + `data/uploads/`（全部在本机，不连接任何外部服务）。
 - 开发模式：`npm run dev`（后端 8787 + Vite 5173，带 `/api` 代理）。
 - 重置演示数据：先停掉服务，执行 `npm run reset`，再 `npm start`。

@@ -19,6 +19,21 @@ import { repairLegacyWingAnchor } from '../web/src/core/build/extras.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.disable('x-powered-by');
+
+// 跨域部署时允许 GitHub Pages 等前端来源携带 HttpOnly Cookie 访问 API。
+const CORS_ORIGIN = String(process.env.DTZ_CORS_ORIGIN || '').trim();
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (CORS_ORIGIN && origin && origin === CORS_ORIGIN) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.setHeader('Vary', 'Origin');
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
 const DEBUG = process.env.DTZ_DEBUG === '1';
 
 // 安全响应头（含 CSP；仅放行同源脚本、data/blob 图片、内联样式）
@@ -119,11 +134,15 @@ const sessionOf = (req) => verifySession(parseCookies(req)[COOKIE_NAME]);
 function setSessionCookie(req, res, payload) {
   const ttl = payload.role === 'teacher' ? SESSION_TTL.teacher : SESSION_TTL.student;
   const token = signSession({ ...payload, iat: now(), exp: now() + ttl });
-  const secure = process.env.DTZ_SECURE_COOKIE === '1' || req.secure ? '; Secure' : '';
-  res.setHeader('Set-Cookie', `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(ttl / 1000)}${secure}`);
+  const crossSite = Boolean(CORS_ORIGIN);
+  const secure = process.env.DTZ_SECURE_COOKIE === '1' || req.secure || crossSite ? '; Secure' : '';
+  const sameSite = crossSite ? 'None' : 'Lax';
+  res.setHeader('Set-Cookie', `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=${Math.floor(ttl / 1000)}${secure}`);
 }
 function clearSessionCookie(res) {
-  res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+  const sameSite = CORS_ORIGIN ? 'None' : 'Lax';
+  const secure = process.env.DTZ_SECURE_COOKIE === '1' || CORS_ORIGIN ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=0${secure}`);
 }
 // 教师身份只认服务端签发的会话 Cookie，不再信任请求头里的 teacherId
 const ACTOR_TEACHER = (req) => {
