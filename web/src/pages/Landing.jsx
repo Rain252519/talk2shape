@@ -19,6 +19,7 @@ const HERO_RESTATE = buildRestatement(HERO_PROMPT);
 
 const FALLBACK_PORTAL = {
   school: '未来实验小学', term: '2026 秋季学期', slogan: '说一句，造一个；40 分钟，当堂交付。',
+  demoMode: true,
   teachers: [
     { id: 1, name: '李老师', role: '信息科技教师', tagline: '五年级信息科技 · 每周 16 节课 + 2 节社团', avatarColor: '#F25A2B' },
     { id: 2, name: '王老师', role: '美术教师', tagline: '五年级美术 · 负责校园展厅策展', avatarColor: '#2F5BE0' },
@@ -424,7 +425,7 @@ function LoginModal({ role, onClose, portal, teachers, demoStudent, liveCode, on
           <button className={`login-tab ${tab === 'student' ? 'on' : ''}`} onClick={() => setTab('student')}><Sparkles size={17} /> 我是学生</button>
         </div>
         {tab === 'teacher' ? (
-          <TeacherLogin teachers={teachers} onTeacher={onTeacher} pin="" demoMode={portal.demoMode} onClose={onClose} />
+          <TeacherLogin teachers={teachers} onTeacher={onTeacher} pin="" demoMode={portal.demoMode !== false} onClose={onClose} />
         ) : (
           <StudentLogin demoStudent={demoStudent} defaultCode={liveCode} demoMode={portal.demoMode} onStudent={onStudent} onClose={onClose} />
         )}
@@ -467,6 +468,9 @@ function TeacherLogin({ teachers, onTeacher, pin, demoMode, onClose }) {
         <button type="button" className="btn ghost" onClick={onClose}>取消</button>
         <button type="submit" className="btn primary lg grow" disabled={busy}>{busy ? <Spinner light size={16} /> : <GraduationCap size={17} />} 进入教师工作台</button>
       </div>
+      {demoMode && <button type="button" className="quick-demo" onClick={submit} disabled={busy}>
+        <GraduationCap size={15} /> 演示一键进入：以「{teachers.find((t) => t.id === teacherId)?.name || '老师'}」的身份进入工作台
+      </button>}
     </form>
   );
 }
