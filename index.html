@@ -125,4 +125,3 @@
     document.querySelectorAll('.version').forEach((b,i)=>b.onclick=()=>{document.querySelectorAll('.version').forEach(x=>x.classList.remove('active'));b.classList.add('active');if(i===2){syncColor('#5578e8');scale=1;rotation=-.38;switchTemplate('car');render()}show('已恢复 '+b.textContent)}); document.querySelector('#undo').onclick=()=>show(history.length?'已撤销上一步操作':'没有可撤销的操作'); document.querySelector('#redo').onclick=()=>show('已重做上一步操作');
   </script>
 </body></html>
-

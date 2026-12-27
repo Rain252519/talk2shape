@@ -1,0 +1,37 @@
+{
+  "name": "dangtangzao",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "当堂造 · K12 课堂 AI 3D 创作平台",
+  "scripts": {
+    "dev": "concurrently -k \"node server/index.js\" \"vite --config vite.config.js\"",
+    "dev:server": "node server/index.js",
+    "dev:web": "vite --config vite.config.js",
+    "build": "vite build --config vite.config.js",
+    "start": "node server/index.js",
+    "reset": "node server/reset.js",
+    "test:core": "node scripts/test-core.js",
+    "test": "node scripts/test-core.js && node scripts/test-api.mjs",
+    "test:api": "node scripts/test-api.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans-sc": "^5.3.2",
+    "@fontsource-variable/noto-serif-sc": "^5.3.2",
+    "@fontsource-variable/outfit": "^5.3.1",
+    "express": "^5.3.0",
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.95.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "concurrently": "^10.1.0",
+    "playwright-core": "^1.66.1",
+    "vite": "^8.4.5"
+  }
+}

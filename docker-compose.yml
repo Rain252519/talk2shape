@@ -1,0 +1,14 @@
+services:
+  dangtangzao:
+    build: .
+    ports:
+      - "8787:8787"
+    environment:
+      PORT: 8787
+      DTZ_AUTH_SECRET: ${DTZ_AUTH_SECRET:-change-this-before-production}
+      DTZ_SECURE_COOKIE: ${DTZ_SECURE_COOKIE:-0}
+    volumes:
+      - dangtangzao-data:/app/data
+
+volumes:
+  dangtangzao-data:

@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="500" viewBox="0 0 980 500" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <rect width="980" height="500" fill="#ffffff"/>
+  <text x="490" y="28" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2328">图 5-2　功能矩阵：课堂闭环的十个能力项，谁能覆盖</text>
+
+  <!-- header -->
+  <g font-size="11.5" fill="#57606a" text-anchor="middle">
+    <text x="100" y="66" font-weight="700" fill="#1f2328">产品 ＼ 能力</text>
+    <text x="226" y="60">一句话</text><text x="226" y="74">生成</text>
+    <text x="301" y="60">部件级</text><text x="301" y="74">编辑</text>
+    <text x="376" y="60">课程</text><text x="376" y="74">课时包</text>
+    <text x="451" y="60">班级与</text><text x="451" y="74">作业</text>
+    <text x="526" y="60">作品</text><text x="526" y="74">审核</text>
+    <text x="601" y="67">云展厅</text>
+    <text x="676" y="60">赛事</text><text x="676" y="74">活动</text>
+    <text x="751" y="60">课标</text><text x="751" y="74">映射</text>
+    <text x="826" y="60">弱网</text><text x="826" y="74">可用</text>
+    <text x="901" y="60">合规</text><text x="901" y="74">资质</text>
+  </g>
+  <line x1="30" y1="86" x2="950" y2="86" stroke="#d0d7de"/>
+
+  <!-- rows: ok=绿 semi=黄 no=灰 -->
+  <g>
+    <!-- 混元 3D -->
+    <text x="34" y="124" font-size="13" fill="#1f2328">混元 3D</text>
+    <text x="34" y="140" font-size="10" fill="#9ca3af">模型层 / 开源</text>
+    <rect x="190" y="102" width="72" height="44" rx="6" fill="#dcfce7"/><text x="226" y="130" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="265" y="102" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="301" y="130" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="340" y="102" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="376" y="130" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="415" y="102" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="451" y="130" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="490" y="102" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="526" y="130" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="565" y="102" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="601" y="130" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="640" y="102" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="676" y="130" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="715" y="102" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="751" y="130" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="790" y="102" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="826" y="130" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="865" y="102" width="72" height="44" rx="6" fill="#fef3c7"/><text x="901" y="130" font-size="15" text-anchor="middle" fill="#b45309">◐</text>
+
+    <!-- Meshy -->
+    <text x="34" y="188" font-size="13" fill="#1f2328">Meshy</text>
+    <text x="34" y="204" font-size="10" fill="#9ca3af">模型层 / 订阅</text>
+    <rect x="190" y="166" width="72" height="44" rx="6" fill="#dcfce7"/><text x="226" y="194" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="265" y="166" width="72" height="44" rx="6" fill="#fef3c7"/><text x="301" y="194" font-size="15" text-anchor="middle" fill="#b45309">◐</text>
+    <rect x="340" y="166" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="376" y="194" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="415" y="166" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="451" y="194" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="490" y="166" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="526" y="194" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="565" y="166" width="72" height="44" rx="6" fill="#fef3c7"/><text x="601" y="194" font-size="15" text-anchor="middle" fill="#b45309">◐</text>
+    <rect x="640" y="166" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="676" y="194" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="715" y="166" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="751" y="194" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="790" y="166" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="826" y="194" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="865" y="166" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="901" y="194" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+
+    <!-- 3D One -->
+    <text x="34" y="252" font-size="13" font-weight="700" fill="#b45309">3D One ＋ SIM</text>
+    <text x="34" y="268" font-size="10" fill="#9ca3af">工具层 / 学校授权</text>
+    <rect x="190" y="230" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="226" y="258" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="265" y="230" width="72" height="44" rx="6" fill="#dcfce7"/><text x="301" y="258" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="340" y="230" width="72" height="44" rx="6" fill="#dcfce7"/><text x="376" y="258" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="415" y="230" width="72" height="44" rx="6" fill="#dcfce7"/><text x="451" y="258" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="490" y="230" width="72" height="44" rx="6" fill="#dcfce7"/><text x="526" y="258" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="565" y="230" width="72" height="44" rx="6" fill="#dcfce7"/><text x="601" y="258" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="640" y="230" width="72" height="44" rx="6" fill="#dcfce7"/><text x="676" y="258" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="715" y="230" width="72" height="44" rx="6" fill="#dcfce7"/><text x="751" y="258" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="790" y="230" width="72" height="44" rx="6" fill="#dcfce7"/><text x="826" y="258" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="865" y="230" width="72" height="44" rx="6" fill="#dcfce7"/><text x="901" y="258" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+
+    <!-- Tinkercad -->
+    <text x="34" y="316" font-size="13" fill="#1f2328">Tinkercad</text>
+    <text x="34" y="332" font-size="10" fill="#9ca3af">工具层 / 免费</text>
+    <rect x="190" y="294" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="226" y="322" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="265" y="294" width="72" height="44" rx="6" fill="#dcfce7"/><text x="301" y="322" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="340" y="294" width="72" height="44" rx="6" fill="#fef3c7"/><text x="376" y="322" font-size="15" text-anchor="middle" fill="#b45309">◐</text>
+    <rect x="415" y="294" width="72" height="44" rx="6" fill="#dcfce7"/><text x="451" y="322" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="490" y="294" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="526" y="322" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="565" y="294" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="601" y="322" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="640" y="294" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="676" y="322" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="715" y="294" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="751" y="322" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="790" y="294" width="72" height="44" rx="6" fill="#fef3c7"/><text x="826" y="322" font-size="15" text-anchor="middle" fill="#b45309">◐</text>
+    <rect x="865" y="294" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="901" y="322" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+
+    <!-- 当堂造 -->
+    <text x="34" y="380" font-size="13" font-weight="700" fill="#2563eb">当堂造（本期）</text>
+    <text x="34" y="396" font-size="10" fill="#9ca3af">课堂层 / 班级订阅</text>
+    <rect x="190" y="358" width="72" height="44" rx="6" fill="#dcfce7"/><text x="226" y="386" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="265" y="358" width="72" height="44" rx="6" fill="#fef3c7"/><text x="301" y="386" font-size="15" text-anchor="middle" fill="#b45309">◐</text>
+    <rect x="340" y="358" width="72" height="44" rx="6" fill="#fef3c7"/><text x="376" y="386" font-size="15" text-anchor="middle" fill="#b45309">◐</text>
+    <rect x="415" y="358" width="72" height="44" rx="6" fill="#dcfce7"/><text x="451" y="386" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="490" y="358" width="72" height="44" rx="6" fill="#dcfce7"/><text x="526" y="386" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="565" y="358" width="72" height="44" rx="6" fill="#fef3c7"/><text x="601" y="386" font-size="15" text-anchor="middle" fill="#b45309">◐</text>
+    <rect x="640" y="358" width="72" height="44" rx="6" fill="#f3f4f6"/><text x="676" y="386" font-size="15" text-anchor="middle" fill="#9ca3af">✘</text>
+    <rect x="715" y="358" width="72" height="44" rx="6" fill="#fef3c7"/><text x="751" y="386" font-size="15" text-anchor="middle" fill="#b45309">◐</text>
+    <rect x="790" y="358" width="72" height="44" rx="6" fill="#dcfce7"/><text x="826" y="386" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+    <rect x="865" y="358" width="72" height="44" rx="6" fill="#dcfce7"/><text x="901" y="386" font-size="15" text-anchor="middle" fill="#15803d">✔</text>
+  </g>
+
+  <!-- legend -->
+  <g font-size="11.5" fill="#57606a">
+    <rect x="190" y="428" width="16" height="16" rx="4" fill="#dcfce7"/><text x="212" y="441">已具备</text>
+    <rect x="285" y="428" width="16" height="16" rx="4" fill="#fef3c7"/><text x="307" y="441">部分具备 / 需改造</text>
+    <rect x="445" y="428" width="16" height="16" rx="4" fill="#f3f4f6"/><text x="467" y="441">不具备</text>
+    <text x="190" y="470" fill="#9ca3af">判定依据：官网功能页、公开报道、教师使用描述；"◐"表示有相关能力但未面向课堂，详见 5.5–5.7 与附录 C。</text>
+  </g>
+</svg>
