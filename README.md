@@ -1,41 +1,17 @@
-# Talk2Shape · 当堂造
+# 当堂造 · K12 课堂 AI 3D 创作平台
 
-> Speak one sentence. Make one editable 3D object. Finish it in one classroom.
->
-> 说一句，造一个。40 分钟，当堂交付。
+> 说一句，造一个；40 分钟，当堂交付。
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-talk2shape.onrender.com-E8501F?style=flat-square)](https://talk2shape.onrender.com) [![License](https://img.shields.io/badge/license-MIT-161614?style=flat-square)](LICENSE) [![Built with Three.js](https://img.shields.io/badge/3D-Three.js-2C5BD6?style=flat-square)](https://threejs.org/)
+这是压缩包 V1.0 的 GitHub 升级版。项目已经从单页展示升级为可运行的全栈原型，依据《当堂造-K12课堂AI3D创作平台-MRD》（北京邮电大学 · AI 赋能应用创新实践，2026-12-04，V1.0）实现。
+不是静态高保真稿：教师建班、一句话出任务卡与范作、开课计时、学生口述/涂鸦生成 3D、**部件级修改**、兜底模板、当堂提交、三层预审、看板巡导、量规审核、学生私人展厅 + 择优入选的班级/校级展厅、学情报告、模型路由与故障切换，全部是真实可点的功能。
 
-**Talk2Shape** is an open-source AI 3D classroom platform. Teachers turn a learning goal into a runnable lesson card. Students describe an idea, generate a 3D object, edit its parts, explain their design, and submit it in one class period.
+当前仓库同时保留一个无需安装依赖的轻量展示页，位于 [`demo/index.html`](demo/index.html)。完整产品需要 Node.js 服务来提供登录、SQLite 数据、课堂同步和作品保存。
 
-**当堂造**是一间面向 K12 课堂的 AI 3D 创作工作室。学生从一句话开始，得到可以旋转、换色、替换部件和继续修改的 3D 作品，教师可以在同一节课里完成建班、开课、巡导和点评。
+在线完整服务：[https://talk2shape.onrender.com](https://talk2shape.onrender.com)
 
-[**Try the live demo →**](https://talk2shape.onrender.com) · [Read the product story](docs/) · [Open the source](https://github.com/Rain252519/talk2shape)
+当前在线地址启用了演示模式，教师端和学生端可以直接进入，不需要输入密码。正式课堂部署时请把 `DTZ_DEMO_MODE` 改为 `0`，并使用真实账号体系。
 
-![Talk2Shape landing page](docs/screenshots/01-landing.png)
-
-## Why this project
-
-- **One sentence to a first draft** · The system restates the idea before generating.
-- **Editable by parts** · Students can recolor, replace, move, scale, rotate, duplicate, and undo.
-- **Built for a 40-minute class** · Lesson phases, generation queue, autosave, fallback templates, review, and exhibition are connected.
-- **Teacher-visible learning process** · The board shows who is creating, stuck, revising, or ready to submit.
-
-## Try it in 60 seconds
-
-1. Open the [live demo](https://talk2shape.onrender.com).
-2. Choose **教师入口** or **学生入口** on the landing page.
-3. Use the demo quick-entry button to enter the classroom and explore the workflow.
-
-| Workspace | What to look for |
-| --- | --- |
-| Student editor | A 3D object that can be changed by parts, with autosave and fallback templates |
-| Teacher board | Lesson phases, live progress, help requests, and review actions |
-| Gallery | Approved work, class highlights, school picks, and read-only family links |
-
-![Student editor](docs/screenshots/03-student-editor.png)
-
-![Teacher live board](docs/screenshots/06-live-board.png)
+![产品首页](docs/screenshots/01-landing.png)
 
 ---
 
@@ -50,6 +26,8 @@ V3 是一次完整的设计重做，而不是换色：把“教育模板感”�
 - **细节**：标题字距收紧（-0.02em 级别）、表头全大写小字距、数字 tabular-nums、状态点统一 6–7px、按钮按下仅 0.985 缩放；所有页面都重新过了一遍移动端断点（Landing 390px、展厅 1 列、弹窗底部抽屉）。
 
 设计变量集中在 `web/src/styles.css` 的 `:root`，各页面样式在 `landing.css / teacher.css / student.css / gallery.css / admin.css` 中按同一套 token 编写。
+
+生成链路与外部模型接入边界见 [`docs/architecture.md`](docs/architecture.md)。学生端输入区已拆为独立组件，解析回归用例位于 [`scripts/test-core.js`](scripts/test-core.js)。
 
 ---
 
@@ -229,4 +207,5 @@ docs/screenshots/       运行截图
 - MRD 第 6 章的学习设计（四步认知、三维量规、句式支架、三个反例、40 分钟环节）直接进入任务卡模板与学生端流程；第 7、8 章的 P0 功能与技术/审核约束进入实现；家长链接的“只读、不可下载、可撤回”、三级展厅、过程性数据全程留痕均有对应界面与后端校验。
 - 汇报口径中的目标值（首版 ≤10 分钟、首次备课 ≤20 分钟、当堂完成率 ≥85%、部件识别正确率 ≥80%、切换 ≤30 秒、单作品成本 ≤0.6 元）在界面中作为**目标/对照线**展示；其中完成率、切换耗时、单件成本、修改率等由原型真实数据实时计算（见报告页与模型服务页），其余为产品目标而非本原型的实测结论。
 - 与 MRD 的差别主要是落地取舍：外部模型只留接入位与适配说明；语音识别依赖浏览器能力；生成采用本地规则引擎以保证部件可编辑与离线可用；认证已升级为服务端签名 Cookie 会话与角色校验，但账号体系仍是试点简化版。以上均已在第 4 节如实说明。
+
 
