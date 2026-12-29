@@ -44,6 +44,25 @@ const ok = (cond, msg) => { assert.ok(cond, msg); pass++; };
   }
 }
 
+// 1.1) 中文输入回归集：覆盖同义词、数量、多色、否定和复杂短语
+{
+  const cases = [
+    ['小车', 'car'], ['汽车', 'car'], ['赛车', 'sports'],
+    ['一只小猫手里拿着飞机', 'cat'], ['蓝白相间的机器人', 'robot'],
+    ['三个窗户、两根蜡烛的房子', 'house'], ['不要翅膀的小车', 'car'],
+    ['屋顶是蓝色的房子', 'house'], ['三层生日蛋糕', 'cake'], ['三层楼的房子', 'house'],
+  ];
+  for (const [prompt, variant] of cases) ok(parseIntent(prompt).variant === variant, `输入回归：${prompt}`);
+  const twoTone = parseIntent('蓝白相间的机器人');
+  ok(twoTone.colorNames.includes('蓝色') && twoTone.colorNames.includes('白色'), '多色短语保留两种颜色');
+  const counts = parseIntent('三个窗户、两根蜡烛的房子');
+  ok(counts.counts.window === 3 && counts.counts.candle === 2, '并列数量都被识别');
+  const negative = parseIntent('不要翅膀的小车');
+  ok(!negative.features.includes('wings') && negative.negatedFeatures.includes('wings'), '否定特征不会生成部件');
+  ok(parseIntent('三层生日蛋糕').counts.cakeLayer === 3, '蛋糕层数使用 cakeLayer 语义');
+  ok(parseIntent('三层楼的房子').counts.buildingFloor === 3, '建筑层数使用 buildingFloor 语义');
+}
+
 // 2) 覆盖 14 大类 30+ 变体生成 + 结构合法性
 {
   const prompts = ['一辆红色的小汽车，有四个轮子和大大的尾翼', '消防车', '双层巴士', '大卡车', '小火车', '直升机', '火箭', '宇宙飞船', '飞机', '潜水艇', '轮船', '小游艇', '小帆船',
@@ -192,3 +211,4 @@ const ok = (cond, msg) => { assert.ok(cond, msg); pass++; };
 }
 
 console.log(`\n✅ 核心逻辑自测通过：${pass} 项断言`);
+
