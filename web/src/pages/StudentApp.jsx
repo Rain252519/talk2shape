@@ -19,6 +19,7 @@ import { VARIANT_OPTIONS } from '../core/build/variants.js';
 import { EXTRA_CATALOG, parseExtrasInput, repairLegacyWingAnchor } from '../core/build/extras.js';
 import { isExhibitWork } from '../core/gallery.js';
 import { exportSpec } from '../core/exportModel.js';
+import PromptComposer from './student/PromptComposer.jsx';
 import '../student.css';
 
 const INSPIRE = [
@@ -1215,29 +1216,13 @@ function StepSay({ prompt, setPrompt, listening, interim, toggleVoice, tips, ant
           <div className="s-say-num">1</div>
           <div><h2>用一句话，说说你想造什么</h2><p>说清楚 <b>是什么 + 什么颜色 + 有什么特点</b>，系统就能听懂、复述给你确认。</p></div>
         </div>
-        <div className={`s-prompt-box ${listening ? 'listening' : ''}`}>
-          <textarea id="s-prompt-input" className="s-prompt-input" rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value.slice(0, 140))} placeholder="例如：一辆红色的小汽车，圆圆的，有四个轮子，还要一个大尾翼" disabled={listening} maxLength={140} />
-          <div className="s-prompt-foot">
-            <span className="s-prompt-count">{prompt.length}/140</span>
-            <div className="hstack g8">
-              {(prompt || listening) && !listening && <button type="button" className="btn ghost sm" onClick={() => setPrompt('')}>清空</button>}
-              <button type="button" className={`s-mic-btn ${listening ? 'on' : ''}`} onClick={toggleVoice} title="点击说话（语音转文字）">
-                {listening ? <span className="s-voice-bars"><i /><i /><i /><i /></span> : <Mic size={18} />}
-                <span>{listening ? '正在听…点一下结束' : '点我说话'}</span>
-              </button>
-            </div>
-          </div>
-          {listening && <div className="s-interim">{interim ? `“${interim}”` : '请说出你的想法，比如：一辆红色的小汽车…'}</div>}
-        </div>
+        <PromptComposer
+          prompt={prompt} setPrompt={setPrompt} listening={listening} interim={interim}
+          toggleVoice={toggleVoice} busy={busy} onNext={onNext} online={online}
+        />
         {moderation && (
           <div className="s-moderation"><div className="sm-ic"><CircleAlert size={18} /></div><div><b>这句话暂时不能通过</b><p>{moderation.reason || '换一种更积极、友善的说法再试试。'}</p>{moderation.suggestion && <span>{moderation.suggestion}</span>}</div></div>
         )}
-        <div className="s-say-actions">
-          <button type="button" className="btn primary lg s-next-btn" onClick={onNext} disabled={busy || !prompt.trim() || !online}>
-            {busy ? <Spinner light size={17} /> : <Sparkles size={17} />} 下一步：让系统复述确认 <ChevronRight size={17} />
-          </button>
-          <span className="hint">{online ? '按 Enter 也可以（在输入框外点这个按钮）' : '当前离线：草稿已存在本机，联网后再继续'}</span>
-        </div>
         <div className="s-inspire">
           <div className="s-inspire-title"><Lightbulb size={15} /> 没灵感？转一下灵感轮盘</div>
           <div className="s-inspire-roll"><span>“{INSPIRE[inspireIdx]}”</span></div>
@@ -1940,3 +1925,4 @@ function StepSubmit(props) {
     </div>
   );
 }
+
