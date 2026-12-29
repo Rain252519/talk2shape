@@ -89,10 +89,20 @@ export function parseIntent(rawInput) {
   for (const h of colorHits) if (!colorNames.includes(h.name)) colorNames.push(h.name);
   const rainbow = /彩虹色|七彩|五颜六色/.test(text);
 
-  // 3) 特征
+  // 3) 特征。先识别否定短语，避免“不要翅膀 / 没有烟囱”被误判成要添加部件。
   const features = [];
+  const negatedFeatures = [];
+  const isNegated = (key) => {
+    const idx = text.indexOf(key);
+    if (idx < 0) return false;
+    const before = text.slice(Math.max(0, idx - 8), idx);
+    return /(?:不要|别要|不需要|不想要|去掉|去除|没有|无)[^，。；,.;！!？?]{0,4}$/.test(before);
+  };
   for (const f of FEATURE_LEXICON) {
-    if (f.keys.some((k) => text.includes(k))) features.push(f.id);
+    if (f.keys.some((k) => text.includes(k))) {
+      if (f.keys.some((k) => isNegated(k))) negatedFeatures.push(f.id);
+      else features.push(f.id);
+    }
   }
   if (/彩虹色|七彩|五颜六色/.test(text) && !features.includes('rainbow')) features.push('rainbow');
 
@@ -119,6 +129,11 @@ export function parseIntent(rawInput) {
   }
   // “两层” 之类
   if (/两层|二层|双层|二楼/.test(text)) counts.floor = 2;
+  // 对外暴露更清晰的语义名称，同时保留 floor 兼容现有建筑生成器。
+  if (counts.floor) {
+    if (arch === 'food' && variant === 'cake') counts.cakeLayer = counts.floor;
+    if (arch === 'building') counts.buildingFloor = counts.floor;
+  }
 
   // 6) 问题/功能词
   let problem = '';
@@ -138,7 +153,7 @@ export function parseIntent(rawInput) {
   return {
     raw, text, arch, variant, subject, matched,
     colors, colorNames, primaryColor: colors[0] || null, rainbow,
-    features, mods, counts, problem, keywords,
+    features, negatedFeatures, mods, counts, problem, keywords,
     tooShort, tooVague, needsDetail,
     seed: hashSeed(raw),
   };
@@ -178,3 +193,4 @@ export const PROMPT_TIPS = [
   '“一辆车”少了颜色和特点 —— 生成出来容易很普通',
   '说清楚“是什么 + 什么颜色 + 有什么特点”，就能一次造得更像！',
 ];
+
