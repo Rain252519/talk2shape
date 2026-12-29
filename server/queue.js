@@ -5,6 +5,7 @@ import { parseIntent } from '../web/src/core/nlu.js';
 import { generateSpecFromIntent } from '../web/src/core/build/generator.js';
 import { moderateText } from '../web/src/core/moderation.js';
 import { normalizeExtras, extrasKey } from '../web/src/core/build/extras.js';
+import { finalizeGenerationResult } from './generationContract.js';
 
 const CONCURRENCY = 2;
 // 内存上限：避免长时间运行时任务/缓存/压测批次无限增长
@@ -50,18 +51,30 @@ export function logProviderEvent(type, providerId, detail) {
   broadcast(['admin', 'teacher:1'], 'provider_event', ev);
 }
 
+const PROVIDER_KEY_ENV = { meshy: 'DTZ_MESHY_API_KEY', tripo: 'DTZ_TRIPO_API_KEY' };
+function providerApiKey(p) {
+  const envName = PROVIDER_KEY_ENV[p.id] || `DTZ_${String(p.id || '').toUpperCase().replace(/[^A-Z0-9]/g, '_')}_API_KEY`;
+  // 生产环境优先从 Render Secret 读取。只有显式开启兼容开关时才读取数据库里的旧字段。
+  return process.env[envName] || (process.env.DTZ_ALLOW_DB_PROVIDER_KEYS === '1' ? p.api_key : '');
+}
+
 async function callExternal(p, prompt) {
-  if (!p.api_key) throw new Error('未配置 API Key');
+  const apiKey = providerApiKey(p);
+  if (!apiKey) throw new Error(`未配置 ${p.id || '外部引擎'} API Key（请在 Render Secret 中设置）`);
   if (!p.base_url) throw new Error('未配置接口地址');
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 4500);
   try {
     const res = await fetch(p.base_url.replace(/\/+$/, '') + '/generate', {
-      method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${p.api_key}` },
-      body: JSON.stringify({ prompt, model: p.model || 'default' }),
+      method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ prompt, model: p.model || 'default', response_format: 'intent_json' }),
     });
     if (!res.ok) throw new Error(`接口返回 ${res.status}`);
-    throw new Error('返回格式暂未适配（试点版默认使用本地引擎结果）');
+    const payload = await res.json().catch(() => null);
+    const intent = payload?.intent || payload?.data?.intent;
+    const spec = payload?.spec || payload?.data?.spec || (intent ? generateSpecFromIntent(intent) : null);
+    if (!spec) throw new Error('外部引擎必须返回 intent JSON 或可编辑 spec，不能直接返回网格文件');
+    return { spec, warnings: Array.isArray(payload?.warnings) ? payload.warnings : [] };
   } catch (e) {
     if (e.name === 'AbortError') throw new Error('接口超时');
     throw e;
@@ -71,26 +84,26 @@ async function callExternal(p, prompt) {
 async function runOnProvider(p, job) {
   const t0 = now();
   try {
-    if (p.kind === 'external') {
-      await callExternal(p, job.prompt);
-      throw new Error('外部引擎未适配');
-    }
+    let external = null;
+    if (p.kind === 'external') external = await callExternal(p, job.prompt);
     // 故障演练
     if (failTest && (failTest.target === p.id || failTest.target === '*') && (failTest.mode === 'always' || failTest.remaining > 0)) {
       if (failTest.mode === 'once') failTest.remaining = (failTest.remaining || 1) - 1;
       throw new Error('模拟故障：主引擎超时（演练）');
     }
-    const intent = parseIntent(job.prompt);
-    const spec = generateSpecFromIntent(intent, job.extras || []);
+    const intent = external ? null : parseIntent(job.prompt);
+    const spec = external?.spec || generateSpecFromIntent(intent, job.extras || []);
     const base = job.synthetic ? 280 : (p.kind === 'backup' ? 380 : 1300);
     const extra = job.synthetic ? Math.min(180, spec.parts.length * 3) : Math.min(1400, spec.parts.length * 14);
-    const jitter = job.synthetic ? 0 : (intent.seed % 420);
+    const jitter = job.synthetic ? 0 : (intent?.seed || 0) % 420;
     const latency = job.cached ? 300 : base + extra + jitter;
     await new Promise((r) => setTimeout(r, latency));
-    updateProviderStats(p, true, now() - t0);
+    const elapsedMs = now() - t0;
+    const normalized = finalizeGenerationResult({ provider: p.id, spec, warnings: external?.warnings || [], elapsedMs });
+    updateProviderStats(p, true, elapsedMs);
     job.provider = p.id;
     job.providerName = p.name;
-    return { spec, title: spec.title, provider: p.id, providerName: p.name, cached: false, latency: now() - t0 };
+    return { ...normalized, title: spec.title, providerName: p.name, cached: false, latency: elapsedMs };
   } catch (e) {
     updateProviderStats(p, false, now() - t0);
     throw e;
@@ -181,7 +194,8 @@ async function processJob(job) {
     const c = cache.get(key);
     job.provider = 'cache';
     job.providerName = '生成缓存';
-    finish(job, { spec: c.spec, title: c.spec.title, provider: 'cache', providerName: '生成缓存', cached: true, latency: 280 });
+    const normalized = finalizeGenerationResult({ provider: 'cache', spec: c.spec, warnings: [], elapsedMs: 280, cached: true });
+    finish(job, { ...normalized, title: c.spec.title, providerName: '生成缓存', latency: 280 });
     return;
   }
   const chain = providerChain();
@@ -264,7 +278,7 @@ function finish(job, result, err) {
 export function getStats() {
   const chain = providerChain().map((p) => ({
     id: p.id, name: p.name, kind: p.kind, priority: p.priority, enabled: !!p.enabled, status: p.status, model: p.model,
-    baseUrl: p.base_url, hasKey: !!p.api_key, costPerCall: p.cost_per_call, avgMs: p.avg_ms, note: p.note, stats: parseJSON(p.stats, { calls: 0, ok: 0, fail: 0, totalMs: 0 }),
+    baseUrl: p.base_url, hasKey: !!providerApiKey(p), costPerCall: p.cost_per_call, avgMs: p.avg_ms, note: p.note, stats: parseJSON(p.stats, { calls: 0, ok: 0, fail: 0, totalMs: 0 }),
   }));
   const recent = history.slice(-60);
   const doneJobs = recent.filter((h) => h.startedAt);
@@ -330,3 +344,4 @@ export function findActiveJob(studentId, assignmentId) {
   }
   return null;
 }
+
