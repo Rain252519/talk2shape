@@ -1,21 +1,45 @@
-# 当堂造 · K12 课堂 AI 3D 创作平台
+# Talk2Shape · 当堂造
 
-> 说一句，造一个；40 分钟，当堂交付。
+> Speak one sentence. Make one editable 3D object. Finish it in one classroom.
+>
+> 说一句，造一个。40 分钟，当堂交付。
 
-这是压缩包 V1.0 的 GitHub 升级版。项目已经从单页展示升级为可运行的全栈原型，依据《当堂造-K12课堂AI3D创作平台-MRD》（北京邮电大学 · AI 赋能应用创新实践，2026-12-04，V1.0）实现。
-不是静态高保真稿：教师建班、一句话出任务卡与范作、开课计时、学生口述/涂鸦生成 3D、**部件级修改**、兜底模板、当堂提交、三层预审、看板巡导、量规审核、学生私人展厅 + 择优入选的班级/校级展厅、学情报告、模型路由与故障切换，全部是真实可点的功能。
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-talk2shape.onrender.com-E8501F?style=flat-square)](https://talk2shape.onrender.com) [![License](https://img.shields.io/badge/license-MIT-161614?style=flat-square)](LICENSE) [![Built with Three.js](https://img.shields.io/badge/3D-Three.js-2C5BD6?style=flat-square)](https://threejs.org/)
 
-当前仓库同时保留一个无需安装依赖的轻量展示页，位于 [`demo/index.html`](demo/index.html)。完整产品需要 Node.js 服务来提供登录、SQLite 数据、课堂同步和作品保存。
+**Talk2Shape** is an open-source AI 3D classroom platform. Teachers turn a learning goal into a runnable lesson card. Students describe an idea, generate a 3D object, edit its parts, explain their design, and submit it in one class period.
 
-在线完整服务：[https://talk2shape.onrender.com](https://talk2shape.onrender.com)
+**当堂造**是一间面向 K12 课堂的 AI 3D 创作工作室。学生从一句话开始，得到可以旋转、换色、替换部件和继续修改的 3D 作品，教师可以在同一节课里完成建班、开课、巡导和点评。
 
-当前在线地址启用了演示模式，教师端和学生端可以直接进入，不需要输入密码。正式课堂部署时请把 `DTZ_DEMO_MODE` 改为 `0`，并使用真实账号体系。
+[**Try the live demo →**](https://talk2shape.onrender.com) · [Read the product story](docs/) · [Open the source](https://github.com/Rain252519/talk2shape)
 
-![产品首页](docs/screenshots/01-landing.png)
+![Talk2Shape landing page](docs/screenshots/01-landing.png)
+
+## Why this project
+
+- **One sentence to a first draft** · The system restates the idea before generating.
+- **Editable by parts** · Students can recolor, replace, move, scale, rotate, duplicate, and undo.
+- **Built for a 40-minute class** · Lesson phases, generation queue, autosave, fallback templates, review, and exhibition are connected.
+- **Teacher-visible learning process** · The board shows who is creating, stuck, revising, or ready to submit.
+
+## Try it in 60 seconds
+
+1. Open the [live demo](https://talk2shape.onrender.com).
+2. Choose **教师入口** or **学生入口** on the landing page.
+3. Use the demo quick-entry button to enter the classroom and explore the workflow.
+
+| Workspace | What to look for |
+| --- | --- |
+| Student editor | A 3D object that can be changed by parts, with autosave and fallback templates |
+| Teacher board | Lesson phases, live progress, help requests, and review actions |
+| Gallery | Approved work, class highlights, school picks, and read-only family links |
+
+![Student editor](docs/screenshots/03-student-editor.png)
+
+![Teacher live board](docs/screenshots/06-live-board.png)
 
 ---
 
-## 设计语言（V2 · Studio）
+## 设计语言（V3 · Studio）
 
 V2 是一次完整的设计重做，而不是换色：把“教育模板感”收起来，用**编辑部式排版 + 美术馆式留白**重新组织整个产品。
 
