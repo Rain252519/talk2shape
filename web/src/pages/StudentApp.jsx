@@ -136,12 +136,13 @@ export default function StudentApp() {
   if (!state) return <div className="s-full-center"><Spinner size={26} /><div className="s-loading-text">正在进入课堂…</div></div>;
 
   const a = state.assignment;
+  const canResumeEndedDraft = a?.status === 'ended' && state.work?.spec && !['submitted', 'pending_review', 'approved'].includes(state.work?.status);
   const cd = null; // countdown computed inside children (hooks must be top-level in components)
 
   return (
     <div className="s-app">
       <StudentTopBar student={state.student} klass={state.class} assignment={a} online={online} sse={sse} onLogout={onLogout} gallery={state.gallery} onOpenGallery={() => setGalleryOpen(true)} />
-      {(!a || a.status === 'ready' || a.status === 'ended') ? (
+      {(!a || a.status === 'ready' || (a.status === 'ended' && !canResumeEndedDraft)) ? (
         <StudentLobby state={state} online={online} onRefresh={loadState} onOpenGallery={() => setGalleryOpen(true)} />
       ) : (
         <Workbench
@@ -1077,6 +1078,7 @@ function Workbench({ state, student, klass, assignment, taskCard, initialWork, i
       const d = await post('/student/submit', { studentId: sid, assignmentId: aid, spec, explanation: text, title: title || spec.title || '我的作品', prompt, thumbnail: thumb });
       setSubmittedInfo({ preReview: d.preReview, suggested: d.suggested, status: d.status, work: d.work });
       setWorkStatus(d.status); setLocked(true);
+      if (d.late) setBanner({ type: 'approved', text: '网络恢复后补交成功，老师看板已收到这份作品。' });
       setDraft((s) => ({ ...s, dirty: false, serverAt: Date.now() })); dirtyRef.current = false;
       setBanner(null);
       try { localStorage.removeItem(DRAFT_KEY(sid, aid)); } catch { /* ignore */ }
