@@ -27,7 +27,7 @@ V3 是一次完整的设计重做，而不是换色：把“教育模板感”�
 
 设计变量集中在 `web/src/styles.css` 的 `:root`，各页面样式在 `landing.css / teacher.css / student.css / gallery.css / admin.css` 中按同一套 token 编写。
 
-生成链路与外部模型接入边界见 [`docs/architecture.md`](docs/architecture.md)。学生端输入区已拆为独立组件，解析回归用例位于 [`scripts/test-core.js`](scripts/test-core.js)。
+生成链路与外部模型接入边界见 [`docs/architecture.md`](docs/architecture.md)。学生端输入区已拆为独立组件，解析回归用例位于 [`scripts/test-core.js`](scripts/test-core.js)。 课堂功能矩阵见 [`docs/requirements-matrix.md`](docs/requirements-matrix.md)，主流程和断网补交流程见 [`docs/classroom-flow.md`](docs/classroom-flow.md)。
 
 ---
 
