@@ -1330,7 +1330,11 @@ app.post('/api/student/work', requireStudent, (req, res) => {
   const ctx = loadStudentAssignment(req.studentId, assignmentId);
   if (!ctx.s) return res.status(ctx.status).json({ error: ctx.error });
   const { s, a } = ctx;
-  if (a.status !== 'active') return res.status(400).json({ error: a.status === 'ended' ? '课堂已结束' : '课堂还没开始' });
+  const existingDraft = workRow(a.id, s.id);
+  // 课堂结束后仍允许已下载草稿的学生补传保存，避免断网恢复时丢失最后一次修改。
+  if (a.status !== 'active' && !(a.status === 'ended' && existingDraft && !['submitted', 'pending_review', 'approved'].includes(existingDraft.status))) {
+    return res.status(400).json({ error: a.status === 'ended' ? '课堂已结束' : '课堂还没开始', code: a.status === 'ended' ? 'ENDED' : 'NOT_STARTED' });
+  }
   const patch = {};
   if (title !== undefined) patch.title = String(title).slice(0, 40);
   if (prompt !== undefined) patch.prompt = String(prompt).slice(0, 300);
@@ -1429,10 +1433,12 @@ app.post('/api/student/submit', requireStudent, (req, res) => {
   const ctx = loadStudentAssignment(req.studentId, assignmentId);
   if (!ctx.s) return res.status(ctx.status).json({ error: ctx.error });
   const { s, a } = ctx;
-  if (a.status === 'ended') return res.status(400).json({ error: '课堂已结束，提交入口已关闭。如已提交，老师仍可审核。', code: 'ENDED' });
-  if (a.status !== 'active') return res.status(400).json({ error: '课堂还没开始' });
-  if (a.phase < 2) return res.status(403).json({ error: '还没到提交环节，先听老师拆解范作吧', code: 'PHASE_LOCKED', phase: a.phase });
+  // 老师结束收件后，允许已经拥有草稿的学生补交一次。新建作品仍需在课堂进行中完成。
   const existing = workRow(a.id, s.id);
+  const lateSubmit = a.status === 'ended' && existing && existing.spec && !['submitted', 'pending_review', 'approved'].includes(existing.status);
+  if (a.status === 'ended' && !lateSubmit) return res.status(400).json({ error: '课堂已结束，只有已有草稿的学生可以补交。', code: 'ENDED' });
+  if (a.status !== 'active' && !lateSubmit) return res.status(400).json({ error: '课堂还没开始' });
+  if (a.phase < 2) return res.status(403).json({ error: '还没到提交环节，先听老师拆解范作吧', code: 'PHASE_LOCKED', phase: a.phase });
   if (existing && existing.status === 'approved') return res.status(409).json({ error: '作品已通过老师审核，不能再修改提交', code: 'LOCKED' });
   if (existing && ['submitted', 'pending_review'].includes(existing.status)) return res.status(409).json({ error: '作品已提交，正在等待老师审核', code: 'LOCKED' });
   const v = validateSpec(spec);
@@ -1466,7 +1472,7 @@ app.post('/api/student/submit', requireStudent, (req, res) => {
         a.id, a.class_id, s.id, finalTitle, finalPrompt, JSON.stringify(spec), expl, newStatus, JSON.stringify(pre), JSON.stringify(pre.layers), JSON.stringify(suggested), ts, ts, ts);
       work = workById(r.lastInsertRowid);
     }
-    logEvent(a.id, s.id, 'submit', { status: newStatus }, ts);
+    logEvent(a.id, s.id, 'submit', { status: newStatus, late: !!lateSubmit }, ts);
   });
   // 缩略图落盘放在事务之外；文件名使用随机后缀，避免可枚举
   const thumbName = saveThumb(work.id, thumbnail);
@@ -1474,7 +1480,7 @@ app.post('/api/student/submit', requireStudent, (req, res) => {
   notifyBoard(a, 'submit');
   broadcast(['teacher:1', `teacher:${a.teacher_id}`], 'submit', { studentId: s.id, studentName: s.name, title: finalTitle, at: ts, assignmentId: a.id });
   notifyStudent(s.id, { type: 'submitted', work: workView(work), preReview: pre });
-  res.json({ work: workView(work), preReview: pre, suggested, status: newStatus });
+  res.json({ work: workView(work), preReview: pre, suggested, status: newStatus, late: !!lateSubmit });
 });
 
 // =====================================================================
@@ -1608,3 +1614,4 @@ app.listen(PORT, () => {
   console.log(`  数据目录：${DATA_DIR}`);
   if (fs.existsSync(DIST)) console.log('  已加载构建产物 dist/'); else console.log('  [提示] 尚未构建前端（npm run build），开发模式请访问 vite 端口');
 });
+
