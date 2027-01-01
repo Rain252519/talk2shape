@@ -1478,7 +1478,7 @@ app.post('/api/student/submit', requireStudent, (req, res) => {
   const thumbName = saveThumb(work.id, thumbnail);
   if (thumbName) { run('UPDATE works SET thumb_path = ? WHERE id = ?', thumbName, work.id); work = workById(work.id); }
   notifyBoard(a, 'submit');
-  broadcast(['teacher:1', `teacher:${a.teacher_id}`], 'submit', { studentId: s.id, studentName: s.name, title: finalTitle, at: ts, assignmentId: a.id });
+  broadcast(['teacher:1', `teacher:${a.teacher_id}`], 'submit', { studentId: s.id, studentName: s.name, title: finalTitle, at: ts, assignmentId: a.id, late: !!lateSubmit });
   notifyStudent(s.id, { type: 'submitted', work: workView(work), preReview: pre });
   res.json({ work: workView(work), preReview: pre, suggested, status: newStatus, late: !!lateSubmit });
 });
