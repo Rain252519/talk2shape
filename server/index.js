@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 25482)
-Total output lines: 1617
-
 // 当堂造 · 后端服务：REST API + SSE + 生成队列 + 静态站点
 import express from 'express';
 import fs from 'node:fs';
@@ -669,7 +666,345 @@ app.post('/api/taskcards/:id/assign', (req, res) => {
   if (existing) return res.status(409).json({ error: `${c.name} 正在上一节课，请先结束当前课堂再开始新的` });
   const data = parseJSON(card.data, {});
   const steps = data.steps || [];
-  const durs = steps.length === 4 ? steps.m…5482 tokens truncated…otal).slice(0, 6);
+  const durs = steps.length === 4 ? steps.map((s) => Math.max(1, Number(s.minutes) || 5)) : [5, 10, 20, 5];
+  const ts = now();
+  const r = run(`INSERT INTO assignments (class_id, task_card_id, teacher_id, mode, status, phase, phase_durations, phase_ends_at, created_at)
+    VALUES (?, ?, ?, 'live', ?, 0, ?, ?, ?)`,
+    c.id, card.id, t.id, startNow ? 'active' : 'ready', JSON.stringify(durs), startNow ? ts + durs[0] * 60000 : 0, ts);
+  if (startNow) run('UPDATE assignments SET started_at = ? WHERE id = ?', ts, r.lastInsertRowid);
+  const a = assignmentRow(r.lastInsertRowid);
+  notifyAssignment(a, 'assigned');
+  res.json({ assignment: assignmentView(a), taskCardTitle: card.title });
+});
+
+app.get('/api/assignments/:id', (req, res) => {
+  if (!ACTOR_TEACHER(req)) return res.status(401).json({ error: '未登录' });
+  const a = assignmentRow(req.params.id);
+  if (!a) return res.status(404).json({ error: '课堂不存在' });
+  const c = classOf(a.class_id);
+  const card = taskCardFull(taskCardRow(a.task_card_id));
+  const students = all('SELECT id FROM students WHERE class_id = ?', a.class_id).length;
+  const submitted = get("SELECT COUNT(*) AS n FROM works WHERE assignment_id = ? AND status IN ('submitted','pending_review','approved')", a.id).n;
+  res.json({ assignment: assignmentView(a), class: { id: c.id, name: c.name, grade: c.grade, code: c.code }, taskCard: card, totalStudents: students, submittedCount: submitted, serverNow: now() });
+});
+
+app.post('/api/assignments/:id/control', (req, res) => {
+  const t = ACTOR_TEACHER(req);
+  if (!t) return res.status(401).json({ error: '未登录' });
+  const a = assignmentRow(req.params.id);
+  if (!a) return res.status(404).json({ error: '课堂不存在' });
+  const { action, minutes, on } = req.body || {};
+  const ts = now();
+  const durs = parseJSON(a.phase_durations, [5, 10, 20, 5]);
+  let msg = '';
+  if (action === 'start') {
+    if (a.status !== 'ready') return res.status(400).json({ error: '这节课已经开始过了' });
+    run("UPDATE assignments SET status = 'active', phase = 0, phase_ends_at = ?, started_at = ?, ended_at = NULL, paused = 0, paused_remaining = 0, push_sample = 0 WHERE id = ?", ts + durs[0] * 60000, ts, a.id);
+    msg = '课堂已开始，进入「情境导入」';
+  } else if (action === 'advance') {
+    if (a.status !== 'active') return res.status(400).json({ error: '课堂未在进行中' });
+    if (a.phase < 3) {
+      const next = a.phase + 1;
+      run('UPDATE assignments SET phase = ?, phase_ends_at = ?, paused = 0, paused_remaining = 0, push_sample = 0 WHERE id = ?', next, ts + durs[next] * 60000, a.id);
+      msg = `进入「${PHASES[next].name}」`;
+    } else {
+      run("UPDATE assignments SET status = 'ended', ended_at = ?, paused = 0 WHERE id = ?", ts, a.id);
+      msg = '课堂已结束，作品已归档';
+    }
+  } else if (action === 'unlock') {
+    if (a.status !== 'active') return res.status(400).json({ error: '课堂未在进行中' });
+    if (a.phase >= 2) return res.status(400).json({ error: '创作环节已经开放' });
+    run('UPDATE assignments SET phase = 2, phase_ends_at = ?, paused = 0, paused_remaining = 0, push_sample = 0 WHERE id = ?', ts + durs[2] * 60000, a.id);
+    msg = '已提前开放「创作」环节';
+  } else if (action === 'pause') {
+    if (a.status !== 'active' || a.paused) return res.status(400).json({ error: '当前无法暂停' });
+    const remain = Math.max(0, a.phase_ends_at - ts);
+    run('UPDATE assignments SET paused = 1, paused_remaining = ? WHERE id = ?', remain, a.id);
+    msg = '课堂计时已暂停';
+  } else if (action === 'resume') {
+    if (a.status !== 'active' || !a.paused) return res.status(400).json({ error: '当前无需继续' });
+    run('UPDATE assignments SET paused = 0, paused_remaining = 0, phase_ends_at = ? WHERE id = ?', ts + (a.paused_remaining || 0), a.id);
+    msg = '课堂计时继续';
+  } else if (action === 'extend') {
+    if (a.status !== 'active') return res.status(400).json({ error: '课堂未在进行中' });
+    const add = Math.max(1, Math.min(15, Number(minutes) || 3)) * 60000;
+    if (a.paused) run('UPDATE assignments SET paused_remaining = paused_remaining + ? WHERE id = ?', add, a.id);
+    else run('UPDATE assignments SET phase_ends_at = phase_ends_at + ? WHERE id = ?', add, a.id);
+    msg = `本环节延长 ${add / 60000} 分钟`;
+  } else if (action === 'end') {
+    run("UPDATE assignments SET status = 'ended', ended_at = ?, paused = 0 WHERE id = ?", ts, a.id);
+    msg = '课堂已结束';
+  } else if (action === 'push_sample') {
+    run('UPDATE assignments SET push_sample = ? WHERE id = ?', on ? 1 : 0, a.id);
+    msg = on ? '范作已推送到学生屏' : '已收起学生屏范作';
+  } else {
+    return res.status(400).json({ error: '未知的课堂操作' });
+  }
+  const fresh = assignmentRow(a.id);
+  notifyAssignment(fresh, 'control:' + action);
+  if (action !== 'push_sample') broadcast([`class:${a.class_id}`, 'teacher:1'], 'phase', { assignmentId: a.id, phase: fresh.phase, ended: fresh.status === 'ended', action });
+  res.json({ assignment: assignmentView(fresh), message: msg });
+});
+
+// ---------- 进度看板 ----------
+function buildBoard(a) {
+  const t = now();
+  const students = all('SELECT * FROM students WHERE class_id = ? ORDER BY seat_no', a.class_id);
+  const works = all('SELECT * FROM works WHERE assignment_id = ?', a.id);
+  const workMap = new Map(works.map((w) => [w.student_id, w]));
+  const events = all('SELECT student_id, type, created_at FROM events WHERE assignment_id = ? ORDER BY id DESC LIMIT 4000', a.id);
+  const evMap = new Map();
+  for (const e of events) {
+    if (!evMap.has(e.student_id)) evMap.set(e.student_id, []);
+    if (evMap.get(e.student_id).length < 60) evMap.get(e.student_id).push(e);
+  }
+  const phase = a.phase;
+  const EDIT_TYPES = new Set(['recolor', 'replace', 'scale', 'move', 'rotate', 'duplicate']);
+  const list = students.map((s) => {
+    const w = workMap.get(s.id) || null;
+    const evs = evMap.get(s.id) || [];
+    // 单次遍历同时完成：修改次数、求助、撤销次数、最近一次生成成功/失败位置
+    let modCount = 0, undoCount = 0, editCount = 0;
+    let helpAt = null, lastGenOkIdx = -1, lastFailIdx = -1, hasIntent = false, hasAnyFail = false;
+    for (let i = 0; i < evs.length; i++) {
+      const e = evs[i];
+      if (e.type === 'undo') undoCount++;
+      else if (e.type === 'help') { if (helpAt == null) helpAt = e.created_at; }
+      else if (e.type === 'generate_fail') { hasAnyFail = true; if (lastFailIdx < 0) lastFailIdx = i; }
+      else if (e.type === 'generate_ok' || e.type === 'fallback_used') { if (lastGenOkIdx < 0) lastGenOkIdx = i; }
+      else if (e.type === 'intent') hasIntent = true;
+      if (MOD_TYPES.includes(e.type)) modCount++;
+      if (EDIT_TYPES.has(e.type)) editCount++;
+    }
+    const lastEv = evs[0] || null;
+    let status = 'idle';
+    if (w && ['submitted', 'pending_review', 'approved', 'rejected'].includes(w.status)) status = 'submitted';
+    else if (w && w.spec) {
+      const waitingGen = lastFailIdx >= 0 && (lastGenOkIdx < 0 || lastFailIdx < lastGenOkIdx);
+      if (waitingGen) status = 'gen_failed';
+      else status = modCount > 0 || (w.status === 'draft' && w.step >= 3 && editCount > 0) ? 'editing' : 'built';
+    } else if (w && (w.prompt || hasIntent)) {
+      status = hasAnyFail ? 'gen_failed' : 'confirming';
+    }
+    const flags = [];
+    const lastAct = lastEv ? lastEv.created_at : (a.started_at || a.created_at);
+    const idleMs = t - lastAct;
+    const live = a.status === 'active';
+    if (live && status !== 'submitted') {
+      if (helpAt != null && t - helpAt < 15 * 60000) flags.push({ code: 'help', text: '举手求助', at: helpAt });
+      if (status === 'gen_failed') flags.push({ code: 'gen_failed', text: '生成失败待兜底' });
+      if (status === 'confirming' && idleMs > 2 * 60000 && phase === 2) flags.push({ code: 'confirm_wait', text: '卡在确认描述' });
+      if (phase >= 2 && ['idle', 'confirming', 'built', 'editing'].includes(status) && idleMs > 6 * 60000 && idleMs < 30 * 60000) flags.push({ code: 'idle', text: `已 ${Math.floor(idleMs / 60000)} 分钟没动手` });
+      if (undoCount >= 3) flags.push({ code: 'undo_loop', text: `反复撤销 ${undoCount} 次` });
+      if (modCount >= 8 && phase >= 3) flags.push({ code: 'over_edit', text: `改了 ${modCount} 次还没提交` });
+      if (phase === 3 && a.phase_ends_at && a.phase_ends_at - t < 3 * 60000) flags.push({ code: 'not_submitted', text: '点评快结束了，还没提交' });
+    }
+    return {
+      id: s.id, name: s.name, seatNo: s.seat_no, avatarColor: s.avatar_color, status, flags,
+      modCount, undoCount,
+      lastEventAt: lastEv ? lastEv.created_at : null, lastEventType: lastEv?.type || null,
+      updatedAt: w?.updated_at || null,
+      work: w ? { id: w.id, title: w.title, spec: parseJSON(w.spec, null), prompt: w.prompt || '', explanation: w.explanation || '', status: w.status, revision: w.revision, submittedAt: w.submitted_at, updatedAt: w.updated_at } : null,
+      recentEvents: evs.slice(0, 8).map((e) => ({ type: e.type, at: e.created_at })),
+    };
+  });
+  const cnt = { total: students.length, submitted: 0, approved: 0, pendingReview: 0, generating: 0, editing: 0, built: 0, confirming: 0, idle: 0, stuck: 0, gen_failed: 0 };
+  for (const s of list) {
+    if (s.status === 'submitted') { cnt.submitted++; if (s.work.status === 'approved') cnt.approved++; if (['submitted', 'pending_review'].includes(s.work.status)) cnt.pendingReview++; }
+    else cnt[s.status] = (cnt[s.status] || 0) + 1;
+    if (s.flags.length) cnt.stuck++;
+  }
+  return { assignment: assignmentView(a), stats: cnt, students: list, updatedAt: t, serverNow: t };
+}
+
+app.get('/api/assignments/:id/board', (req, res) => {
+  if (!ACTOR_TEACHER(req)) return res.status(401).json({ error: '未登录' });
+  const a = assignmentRow(req.params.id);
+  if (!a) return res.status(404).json({ error: '课堂不存在' });
+  res.json(buildBoard(a));
+});
+
+app.post('/api/assignments/:id/nudge', (req, res) => {
+  const t = ACTOR_TEACHER(req);
+  if (!t) return res.status(401).json({ error: '未登录' });
+  const a = assignmentRow(req.params.id);
+  if (!a) return res.status(404).json({ error: '课堂不存在' });
+  const { studentId, message } = req.body || {};
+  const s = studentOf(studentId);
+  if (!s || s.class_id !== a.class_id) return res.status(404).json({ error: '学生不在该班级' });
+  const msg = String(message || '老师提醒你：按步骤继续，遇到困难可以点“找老师帮忙”').slice(0, 80);
+  run('INSERT INTO nudges (assignment_id, student_id, message, created_at) VALUES (?, ?, ?, ?)', a.id, s.id, msg, now());
+  broadcast(`student:${s.id}`, 'nudge', { message: msg, at: now() });
+  logEvent(a.id, s.id, 'nudged', { message: msg }, now());
+  res.json({ ok: true });
+});
+
+app.post('/api/assignments/:id/fallback', (req, res) => {
+  const t = ACTOR_TEACHER(req);
+  if (!t) return res.status(401).json({ error: '未登录' });
+  const a = assignmentRow(req.params.id);
+  if (!a) return res.status(404).json({ error: '课堂不存在' });
+  const { studentId } = req.body || {};
+  const s = studentOf(studentId);
+  if (!s || s.class_id !== a.class_id) return res.status(404).json({ error: '学生不在该班级' });
+  const card = taskCardFull(taskCardRow(a.task_card_id));
+  const fb = card?.fallbackSpec;
+  if (!fb) return res.status(400).json({ error: '任务卡缺少兜底模板' });
+  const existing = workRow(a.id, s.id);
+  if (existing && existing.status !== 'draft' && existing.status !== 'rejected') return res.status(400).json({ error: '该生已提交作品，不能覆盖为兜底模板' });
+  const spec = JSON.parse(JSON.stringify(fb));
+  const ts = now();
+  if (existing) {
+    run("UPDATE works SET spec = ?, prompt = ?, title = ?, step = 3, updated_at = ? WHERE id = ?", JSON.stringify(spec), card.fallbackPrompt || spec.prompt, spec.title, ts, existing.id);
+  } else {
+    run("INSERT INTO works (assignment_id, class_id, student_id, title, prompt, spec, step, status, revision, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 3, 'draft', 1, ?, ?)",
+      a.id, a.class_id, s.id, spec.title, card.fallbackPrompt || spec.prompt, JSON.stringify(spec), ts, ts);
+  }
+  logEvent(a.id, s.id, 'fallback_used', { by: 'teacher' }, ts);
+  notifyBoard(a, 'fallback');
+  broadcast(`student:${s.id}`, 'fallback', { work: workView(workRow(a.id, s.id)), by: 'teacher' });
+  res.json({ ok: true, work: workView(workRow(a.id, s.id)) });
+});
+
+// ---------- 作品审核 ----------
+app.get('/api/assignments/:id/works', (req, res) => {
+  if (!ACTOR_TEACHER(req)) return res.status(401).json({ error: '未登录' });
+  const a = assignmentRow(req.params.id);
+  if (!a) return res.status(404).json({ error: '课堂不存在' });
+  const rows = all(`SELECT w.*, s.name AS student_name, s.seat_no AS seat_no FROM works w JOIN students s ON s.id = w.student_id WHERE w.assignment_id = ? AND w.submitted_at IS NOT NULL ORDER BY CASE w.status WHEN 'pending_review' THEN 0 WHEN 'submitted' THEN 1 ELSE 2 END, w.submitted_at ASC`, a.id);
+  res.json({ works: rows.map((w) => ({ ...workView(w), studentName: w.student_name, seatNo: w.seat_no })), assignment: assignmentView(a) });
+});
+
+function approveWork(w, { comment = '', scores = null, isFeatured = false, inGallery = false, galleryLevel } = {}, { notify = true } = {}) {
+  const suggested = parseJSON(w.suggested, null);
+  const finalScores = scores || parseJSON(w.teacher_scores, null) || suggested?.scores || { structure: 2, iteration: 2, expression: 2 };
+  const level = resolveGalleryLevel({ isFeatured, inGallery, galleryLevel });
+  const feat = level === 'school' ? 1 : 0;
+  const ts = now();
+  run("UPDATE works SET status = 'approved', teacher_scores = ?, teacher_comment = ?, is_featured = ?, gallery_level = ?, reviewed_at = ?, review_reason = '', updated_at = ? WHERE id = ?",
+    JSON.stringify(finalScores), String(comment || '').slice(0, 200), feat, level, ts, ts, w.id);
+  const fresh = workById(w.id);
+  logModeration('work', w.id, w.student_id, '教师终审', 'pass', comment || '教师审核通过', { phase: 'final', scores: finalScores, galleryLevel: level, featured: !!feat });
+  // 通知属于副作用，放到事务提交之后统一发送，避免回滚后学生仍收到“已通过”
+  if (notify) notifyStudent(w.student_id, { type: 'review', result: 'approved', work: workView(fresh) });
+  return fresh;
+}
+
+function rejectWork(w, reason) {
+  const ts = now();
+  const rsn = String(reason || '').slice(0, 200) || '请根据老师的评语修改后再提交';
+  run("UPDATE works SET status = 'rejected', review_reason = ?, is_featured = 0, gallery_level = NULL, reviewed_at = ?, updated_at = ? WHERE id = ?", rsn, ts, ts, w.id);
+  const fresh = workById(w.id);
+  logModeration('work', w.id, w.student_id, '教师终审', 'reject', rsn, { phase: 'final' });
+  notifyStudent(w.student_id, { type: 'review', result: 'rejected', reason: rsn, work: workView(fresh) });
+  return fresh;
+}
+
+app.post('/api/works/:id/review', (req, res) => {
+  const t = ACTOR_TEACHER(req);
+  if (!t) return res.status(401).json({ error: '未登录' });
+  const w = workById(req.params.id);
+  if (!w) return res.status(404).json({ error: '作品不存在' });
+  const { action, comment, scores, isFeatured, inGallery, galleryLevel, reason } = req.body || {};
+  if (!['approve', 'reject'].includes(action)) return res.status(400).json({ error: '未知的审核动作' });
+  let fresh;
+  if (action === 'approve') {
+    if (scores) {
+      const ok = ['structure', 'iteration', 'expression'].every((k) => [1, 2, 3].includes(Number(scores[k])));
+      if (!ok) return res.status(400).json({ error: '量规分数需在 1–3 之间' });
+    }
+    fresh = approveWork(w, { comment, scores, isFeatured: !!isFeatured, inGallery: !!inGallery, galleryLevel });
+  } else {
+    fresh = rejectWork(w, reason || comment);
+  }
+  const a = assignmentRow(w.assignment_id);
+  if (a) { notifyBoard(a, 'review'); broadcast(['teacher:1', 'admin'], 'review', { workId: w.id, action, at: now() }); }
+  res.json({ work: workView(fresh) });
+});
+
+app.post('/api/assignments/:id/bulk-approve', (req, res) => {
+  const t = ACTOR_TEACHER(req);
+  if (!t) return res.status(401).json({ error: '未登录' });
+  const a = assignmentRow(req.params.id);
+  if (!a) return res.status(404).json({ error: '课堂不存在' });
+  const { workIds } = req.body || {};
+  const rows = all("SELECT * FROM works WHERE assignment_id = ? AND status = 'submitted'", a.id).filter((w) => !workIds || workIds.includes(w.id));
+  let fresh = [];
+  tx(() => { fresh = rows.map((w) => approveWork(w, {}, { notify: false })); });
+  // 事务提交成功后再通知学生与看板
+  for (const w of fresh) notifyStudent(w.student_id, { type: 'review', result: 'approved', work: workView(w) });
+  notifyBoard(a, 'bulk_review');
+  res.json({ approved: fresh.length });
+});
+
+app.patch('/api/works/:id', (req, res) => {
+  const t = ACTOR_TEACHER(req);
+  if (!t) return res.status(401).json({ error: '未登录' });
+  const w = workById(req.params.id);
+  if (!w) return res.status(404).json({ error: '作品不存在' });
+  const { isFeatured, teacherComment, teacherScores, galleryLevel, inGallery } = req.body || {};
+  const cur = w.gallery_level || null;
+  let level;
+  if (galleryLevel !== undefined) {
+    level = inExhibit(galleryLevel) ? galleryLevel : null;
+  } else if (isFeatured !== undefined) {
+    if (isFeatured) level = 'school';
+    else if (inGallery === false) level = null;
+    else level = inExhibit(cur) ? 'class' : null; // 取消校级精选：仍保留在班级展厅
+  } else if (inGallery !== undefined) {
+    level = inGallery ? (cur === 'school' ? 'school' : 'class') : null;
+  } else {
+    level = cur;
+  }
+  const feat = level === 'school' ? 1 : 0;
+  run('UPDATE works SET is_featured = ?, gallery_level = ?, teacher_comment = COALESCE(?, teacher_comment), teacher_scores = COALESCE(?, teacher_scores), updated_at = ? WHERE id = ?',
+    feat, level, teacherComment ?? null, teacherScores ? JSON.stringify(teacherScores) : null, now(), w.id);
+  res.json({ work: workView(workById(w.id)) });
+});
+
+// ---------- 学情报告 ----------
+function buildReport(a) {
+  const cls = classOf(a.class_id);
+  const card = taskCardFull(taskCardRow(a.task_card_id));
+  const students = all('SELECT * FROM students WHERE class_id = ?', a.class_id);
+  const works = all('SELECT * FROM works WHERE assignment_id = ?', a.id);
+  const total = students.length;
+  const byStu = new Map(works.map((w) => [w.student_id, w]));
+  let everSubmitted = 0, onTime = 0, submittedNow = 0, approvedCount = 0;
+  let modSum = 0, modCountStu = 0, replaceStu = 0, expSum = 0, expCount = 0;
+  const dimSum = { structure: 0, iteration: 0, expression: 0 }; let dimN = 0;
+  const dist = { 9: 0, 8: 0, 7: 0, 6: 0, 5: 0, low: 0 };
+  const rows = [];
+  for (const s of students) {
+    const w = byStu.get(s.id) || null;
+    const evs = studentEvents(a.id, s.id);
+    const mods = evs.filter((e) => MOD_TYPES.includes(e.type));
+    const targeted = evs.filter((e) => ['replace', 'scale', 'move', 'rotate', 'duplicate'].includes(e.type)).length;
+    const submitted = !!(w && w.submitted_at);
+    if (submitted) {
+      everSubmitted++;
+      submittedNow++;
+      if (['approved'].includes(w.status)) approvedCount++;
+      const durMin = a.started_at ? (w.submitted_at - a.started_at) / 60000 : 0;
+      if (durMin <= (card?.durationMin || 40) + 0.5) onTime++;
+      const sc = parseJSON(w.teacher_scores, null) || parseJSON(w.suggested, null)?.scores;
+      const totalScore = sc ? sc.structure + sc.iteration + sc.expression : null;
+      if (sc) {
+        dimSum.structure += sc.structure; dimSum.iteration += sc.iteration; dimSum.expression += sc.expression; dimN++;
+        if (totalScore >= 8) dist[8]++; else if (totalScore === 7) dist[7]++; else if (totalScore === 6) dist[6]++; else if (totalScore === 5) dist[5]++; else dist.low++;
+      }
+      if (mods.length) { modSum += mods.length; modCountStu++; }
+      if (targeted > 0) replaceStu++;
+      if (w.explanation) { expSum += w.explanation.length; expCount++; }
+      rows.push({ seatNo: s.seat_no, name: s.name, status: w.status, submitted: true, minutes: a.started_at ? +((w.submitted_at - a.started_at) / 60000).toFixed(1) : null, mods: mods.length, parts: parseJSON(w.spec, null)?.parts?.length || 0, structure: sc?.structure ?? '', iteration: sc?.iteration ?? '', expression: sc?.expression ?? '', total: totalScore ?? '', explanation: w.explanation || '', comment: w.teacher_comment || '', title: w.title });
+    } else {
+      rows.push({ seatNo: s.seat_no, name: s.name, status: w?.status || 'draft', submitted: false, minutes: null, mods: mods.length, parts: parseJSON(w?.spec, null)?.parts?.length || 0, structure: '', iteration: '', expression: '', total: '', explanation: w?.explanation || '', comment: '', title: w?.title || '' });
+    }
+  }
+  const topWorks = works.filter((w) => w.status === 'approved').map((w) => {
+    const sc = parseJSON(w.teacher_scores, null) || parseJSON(w.suggested, null)?.scores || { structure: 0, iteration: 0, expression: 0 };
+    return { id: w.id, title: w.title, studentName: studentOf(w.student_id)?.name || '', total: sc.structure + sc.iteration + sc.expression, scores: sc, isFeatured: !!w.is_featured, spec: parseJSON(w.spec, null), explanation: w.explanation || '', comment: w.teacher_comment || '', thumbnail: w.thumb_path ? `/uploads/${w.thumb_path}` : null };
+  }).sort((x, y) => y.total - x.total).slice(0, 6);
   return {
     assignment: assignmentView(a), className: cls?.name, cardTitle: card?.title, durationMin: card?.durationMin || 40,
     total, everSubmitted, submittedNow, approvedCount,
@@ -1099,13 +1434,12 @@ app.post('/api/student/submit', requireStudent, (req, res) => {
   if (!ctx.s) return res.status(ctx.status).json({ error: ctx.error });
   const { s, a } = ctx;
   // 老师结束收件后，允许已经拥有草稿的学生补交一次。新建作品仍需在课堂进行中完成。
-  const existing = workRow(a.id, s.id);
-  if (existing && existing.status === 'approved') return res.status(409).json({ error: '作品已通过老师审核，不能再修改提交', code: 'LOCKED' });
-  if (existing && ['submitted', 'pending_review'].includes(existing.status)) return res.status(409).json({ error: '作品已提交，正在等待老师审核', code: 'LOCKED' });
-  const lateSubmit = a.status === 'ended' && existing && existing.spec && !['submitted', 'pending_review', 'approved'].includes(existing.status);
+  const existing = workRow(a.id, s.id);\r\n  if (existing && existing.status === 'approved') return res.status(409).json({ error: '作品已通过老师审核，不能再修改提交', code: 'LOCKED' });\r\n  if (existing && ['submitted', 'pending_review'].includes(existing.status)) return res.status(409).json({ error: '作品已提交，正在等待老师审核', code: 'LOCKED' });\r\n  const lateSubmit = a.status === 'ended' && existing && existing.spec && !['submitted', 'pending_review', 'approved'].includes(existing.status);
   if (a.status === 'ended' && !lateSubmit) return res.status(400).json({ error: '课堂已结束，只有已有草稿的学生可以补交。', code: 'ENDED' });
   if (a.status !== 'active' && !lateSubmit) return res.status(400).json({ error: '课堂还没开始' });
   if (a.phase < 2) return res.status(403).json({ error: '还没到提交环节，先听老师拆解范作吧', code: 'PHASE_LOCKED', phase: a.phase });
+  if (existing && existing.status === 'approved') return res.status(409).json({ error: '作品已通过老师审核，不能再修改提交', code: 'LOCKED' });
+  if (existing && ['submitted', 'pending_review'].includes(existing.status)) return res.status(409).json({ error: '作品已提交，正在等待老师审核', code: 'LOCKED' });
   const v = validateSpec(spec);
   if (!v.ok) return res.status(400).json({ error: '作品模型还不完整：' + v.errors[0], code: 'INVALID_SPEC' });
   const expl = String(explanation || '').trim();
