@@ -1080,7 +1080,7 @@ function Workbench({ state, student, klass, assignment, taskCard, initialWork, i
       setWorkStatus(d.status); setLocked(true);
       if (d.late) setBanner({ type: 'approved', text: '网络恢复后补交成功，老师看板已收到这份作品。' });
       setDraft((s) => ({ ...s, dirty: false, serverAt: Date.now() })); dirtyRef.current = false;
-      setBanner(null);
+      if (!d.late) setBanner(null);
       try { localStorage.removeItem(DRAFT_KEY(sid, aid)); } catch { /* ignore */ }
       toast(d.status === 'pending_review' ? '已提交！作品里有需要老师复核的内容，老师会优先看' : '已当堂提交！老师通过后会收进你的私人展厅；优秀作品还会入选班级展厅', { type: 'success', title: '提交成功', duration: 4600 });
       window.scrollTo({ top: 0, behavior: 'smooth' });
