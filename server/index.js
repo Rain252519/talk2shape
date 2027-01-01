@@ -1042,8 +1042,7 @@ app.get('/api/assignments/:id/report.csv', (req, res) => {
   for (const row of r.rows) lines.push([row.seatNo, row.name, row.title, row.status, row.submitted ? '是' : '否', row.minutes ?? '', row.mods, row.parts, row.structure, row.iteration, row.expression, row.total, row.explanation, row.comment].map(esc).join(','));
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="report-assignment-${a.id}.csv"`);
-  res.send('\ufeff' + lines.join('
-'));
+  res.send('\ufeff' + lines.join('\r\n'));
 });
 
 // ---------- 展厅与分享链接 ----------
