@@ -1042,7 +1042,8 @@ app.get('/api/assignments/:id/report.csv', (req, res) => {
   for (const row of r.rows) lines.push([row.seatNo, row.name, row.title, row.status, row.submitted ? '是' : '否', row.minutes ?? '', row.mods, row.parts, row.structure, row.iteration, row.expression, row.total, row.explanation, row.comment].map(esc).join(','));
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="report-assignment-${a.id}.csv"`);
-  res.send('\ufeff' + lines.join('\r\n'));
+  res.send('\ufeff' + lines.join('
+'));
 });
 
 // ---------- 展厅与分享链接 ----------
@@ -1434,7 +1435,10 @@ app.post('/api/student/submit', requireStudent, (req, res) => {
   if (!ctx.s) return res.status(ctx.status).json({ error: ctx.error });
   const { s, a } = ctx;
   // 老师结束收件后，允许已经拥有草稿的学生补交一次。新建作品仍需在课堂进行中完成。
-  const existing = workRow(a.id, s.id);\r\n  if (existing && existing.status === 'approved') return res.status(409).json({ error: '作品已通过老师审核，不能再修改提交', code: 'LOCKED' });\r\n  if (existing && ['submitted', 'pending_review'].includes(existing.status)) return res.status(409).json({ error: '作品已提交，正在等待老师审核', code: 'LOCKED' });\r\n  const lateSubmit = a.status === 'ended' && existing && existing.spec && !['submitted', 'pending_review', 'approved'].includes(existing.status);
+  const existing = workRow(a.id, s.id);
+  if (existing && existing.status === 'approved') return res.status(409).json({ error: '作品已通过老师审核，不能再修改提交', code: 'LOCKED' });
+  if (existing && ['submitted', 'pending_review'].includes(existing.status)) return res.status(409).json({ error: '作品已提交，正在等待老师审核', code: 'LOCKED' });
+  const lateSubmit = a.status === 'ended' && existing && existing.spec && !['submitted', 'pending_review', 'approved'].includes(existing.status);
   if (a.status === 'ended' && !lateSubmit) return res.status(400).json({ error: '课堂已结束，只有已有草稿的学生可以补交。', code: 'ENDED' });
   if (a.status !== 'active' && !lateSubmit) return res.status(400).json({ error: '课堂还没开始' });
   if (a.phase < 2) return res.status(403).json({ error: '还没到提交环节，先听老师拆解范作吧', code: 'PHASE_LOCKED', phase: a.phase });
