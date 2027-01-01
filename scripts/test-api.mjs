@@ -244,6 +244,26 @@ try {
     // CSV 公式注入防护
     r = await call('/api/assignments/2/report.csv', { cookie: teacherCookie });
     ok(r.status === 200 && r.data.includes(`"'=1+1"`), 'CSV 导出对 = 开头文本前置单引号，防止公式注入');
+
+    // 课堂结束后的断网恢复补交流程：已有草稿可补交，无草稿和重复提交均拒绝
+    const lateLogin = await call('/api/auth/student', { method: 'POST', body: { classCode: TEST_CLASS_CODE, studentId: 2, code: 'student-2' } });
+    ok(lateLogin.status === 200, '补交学生登录成功');
+    const lateCookie = lateLogin.cookie;
+    r = await call('/api/assignments/2/fallback', { method: 'POST', cookie: teacherCookie, body: { studentId: 2 } });
+    ok(r.status === 200 && r.data.ok === true, '为补交学生准备已有草稿');
+    const lateState = await call('/api/student/state?studentId=2', { cookie: lateCookie });
+    const lateSpec = lateState.data.work?.spec;
+    ok(!!lateSpec && Array.isArray(lateSpec.parts) && lateSpec.parts.length > 0, '补交学生保留可恢复草稿');
+    r = await call('/api/assignments/2/control', { method: 'POST', cookie: teacherCookie, body: { action: 'end' } });
+    ok(r.status === 200 && r.data.assignment.status === 'ended', '教师结束课堂');
+    r = await call('/api/student/submit', { method: 'POST', cookie: lateCookie, body: { studentId: 2, assignmentId: 2, spec: lateSpec, explanation: '网络恢复后补交这份作品。', title: '断网补交' } });
+    ok(r.status === 200 && r.data.work.status === 'submitted' && r.data.late === true, '结束课堂后已有草稿允许补交并标记 late');
+    r = await call('/api/student/submit', { method: 'POST', cookie: lateCookie, body: { studentId: 2, assignmentId: 2, spec: lateSpec, explanation: '重复补交', title: '重复补交' } });
+    ok(r.status === 409 && r.data.code === 'LOCKED', '补交后再次提交仍被拒绝（LOCKED）');
+    const noDraftLogin = await call('/api/auth/student', { method: 'POST', body: { classCode: TEST_CLASS_CODE, studentId: 3, code: 'student-3' } });
+    ok(noDraftLogin.status === 200, '无草稿学生登录成功');
+    r = await call('/api/student/submit', { method: 'POST', cookie: noDraftLogin.cookie, body: { studentId: 3, assignmentId: 2, spec: lateSpec, explanation: '没有课前草稿，不应补交。', title: '无草稿补交' } });
+    ok(r.status === 400 && r.data.code === 'ENDED', '结束课堂后无草稿提交被拒绝（ENDED）');
   }
 
   // ---------- 5) 登录限流 ----------
@@ -273,3 +293,4 @@ try {
   await sleep(300);
   try { fs.rmSync(DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* ignore */ }
 }
+
