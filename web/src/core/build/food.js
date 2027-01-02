@@ -16,7 +16,8 @@ function cake(ctx, intent, P) {
   const primary = P.colors[0] || '#F7A8C4';
   const secondary = P.colors[1] || '#FFF3E2';
   const accent = P.colors[2] || '#F6C231';
-  const layers = clamp(intent.counts.layer || (has(intent, 'twoFloors') ? 2 : 2), 1, 4);
+  // 蛋糕层数使用 cakeLayer 语义，避免复用建筑的 floor 字段后在复述与生成间错位。
+  const layers = clamp(intent.counts?.cakeLayer || intent.counts?.layer || (has(intent, 'twoFloors') ? 2 : 2), 1, 4);
   // 托盘
   cyl(ctx, 'plate', '托盘', { rt: 1.95, rb: 1.8, h: 0.14, seg: 44 }, [0, 0.07, 0], '#FFF9EF', 'gloss', { role: 'plate', lc: 1 });
   tor(ctx, 'plate', '托盘金边', { R: 1.92, r: 0.045, seg: 44, rs: 8 }, [0, 0.13, 0], accent, 'metal', { role: 'plate', lc: 1, rot: [90, 0, 0] });
@@ -295,3 +296,4 @@ export function buildFood(ctx, intent) {
   if (v === 'candy') return candy(ctx, intent, P);
   return cake(ctx, intent, P);
 }
+
