@@ -60,6 +60,10 @@ const ok = (cond, msg) => { assert.ok(cond, msg); pass++; };
   const negative = parseIntent('不要翅膀的小车');
   ok(!negative.features.includes('wings') && negative.negatedFeatures.includes('wings'), '否定特征不会生成部件');
   ok(parseIntent('三层生日蛋糕').counts.cakeLayer === 3, '蛋糕层数使用 cakeLayer 语义');
+  const cake3 = generateSpec('三层生日蛋糕');
+  ok(cake3.parts.filter((p) => p.label === '蛋糕坯' || p.label === '上层蛋糕').length === 3, '三层蛋糕实际生成 3 个蛋糕层');
+  ok(buildRestatement('三层生日蛋糕').elements.some((e) => e.label === '数量' && e.value.includes('3 层蛋糕')), '复述显示 3 层蛋糕');
+  ok(buildRestatement('三层楼的房子').elements.some((e) => e.label === '数量' && e.value.includes('3 层楼')), '复述显示 3 层楼');
   ok(parseIntent('三层楼的房子').counts.buildingFloor === 3, '建筑层数使用 buildingFloor 语义');
 }
 
