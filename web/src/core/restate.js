@@ -85,7 +85,9 @@ export function buildRestatement(input) {
     const counts = [];
     if (intent.counts?.wheel) counts.push(`${intent.counts.wheel} 个轮子`);
     if (intent.counts?.window) counts.push(`${intent.counts.window} 扇窗`);
-    if (intent.counts?.layer) counts.push(`${intent.counts.layer} 层`);
+    if (intent.variant === 'cake' && intent.counts?.cakeLayer) counts.push(`${intent.counts.cakeLayer} 层蛋糕`);
+    else if (intent.arch === 'building' && intent.counts?.buildingFloor) counts.push(`${intent.counts.buildingFloor} 层楼`);
+    else if (intent.counts?.layer) counts.push(`${intent.counts.layer} 层`);
     if (intent.counts?.candle) counts.push(`${intent.counts.candle} 根蜡烛`);
     if (intent.counts?.floor) counts.push(`${intent.counts.floor} 层楼`);
     if (counts.length) elements.push({ label: '数量', value: counts.join('、') });
@@ -131,3 +133,4 @@ export function buildRestatement(input) {
     prompt: intent.raw,
   };
 }
+
